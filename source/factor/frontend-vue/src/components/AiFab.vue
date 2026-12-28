@@ -2,7 +2,7 @@
   <button v-if="!visible" type="button" class="ai-fab" :class="{ 'is-left': side === 'left', 'is-dragging': dragging, 'is-snapping': snapping && !dragging }"
           :style="dragStyle" aria-label="打开 AI 问答" title="AI 问答"
           @pointerdown="onPointerDown" @click="onClick" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 0 1 4 4v1a4 4 0 0 1 0 8v1a4 4 0 0 1-8 0v-1a4 4 0 0 1 0-8V7a4 4 0 0 1 4-4z"/><path d="M9 9h6M9 15h6"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5z" fill="currentColor" stroke="none"/><path d="M18.5 15.5c.3 1.7 1.2 2.6 2.9 2.9-1.7.3-2.6 1.2-2.9 2.9-.3-1.7-1.2-2.6-2.9-2.9 1.7-.3 2.6-1.2 2.9-2.9z" fill="currentColor" stroke="none" opacity=".85"/></svg>
   </button>
 </template>
 
@@ -82,19 +82,20 @@ function onClick() {
   width: 48px;
   height: 48px;
   padding: 0;
-  border: 1px solid var(--wm-line, #e0e5ec);
+  border: 1px solid rgba(255, 255, 255, .35);
   border-radius: 50%;
-  background: var(--wm-purple, #5534b0);
+  background: linear-gradient(135deg, #7a52d6 0%, var(--wm-purple, #5534b0) 55%, #3c2482 100%);
   color: #fff;
   cursor: grab;
-  box-shadow: 0 4px 16px rgba(20, 25, 55, .22);
+  box-shadow: 0 4px 14px rgba(60, 36, 130, .35), 0 8px 28px rgba(85, 52, 176, .28), inset 0 1px 0 rgba(255, 255, 255, .28);
   touch-action: none;
+  transition: transform .18s ease, box-shadow .18s ease;
 }
 .ai-fab.is-left { right: auto; left: 18px }
 .ai-fab:active { cursor: grabbing }
-.ai-fab.is-dragging { transition: none }
-.ai-fab.is-snapping { transition: left .25s ease, top .25s ease }
-.ai-fab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none }
-.ai-fab:hover { filter: brightness(1.08) }
+.ai-fab.is-dragging { transition: none; transform: scale(1.06) }
+.ai-fab.is-snapping { transition: left .25s ease, top .25s ease, transform .18s ease }
+.ai-fab svg { width: 24px; height: 24px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(40, 22, 90, .35)) }
+.ai-fab:hover { transform: translateY(-50%) scale(1.07); box-shadow: 0 6px 18px rgba(60, 36, 130, .42), 0 10px 34px rgba(85, 52, 176, .34), inset 0 1px 0 rgba(255, 255, 255, .32) }
 .ai-fab:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 </style>
