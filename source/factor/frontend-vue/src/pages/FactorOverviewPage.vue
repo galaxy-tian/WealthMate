@@ -1,16 +1,5 @@
 <template>
   <section class="panel factor-overview-page">
-    <BaseMaintenance ref="maintenance" @updated="reloadFactors" />
-    <div class="factor-actions">
-      <div class="factor-actions-left">
-        <el-button type="primary" link @click="maintenance.open()">基础因子维护</el-button>
-        <el-button type="primary" link @click="maintenance.open('log')">计算记录与重算</el-button>
-        <el-button type="primary" link @click="openCreateDialog('derived')">创建衍生因子</el-button>
-        <el-button type="primary" link @click="openCreateDialog('style')">创建风格因子</el-button>
-      </div>
-      <el-button type="primary" link :disabled="!rows.length" @click="exportData">数据导出</el-button>
-    </div>
-
     <div class="factor-filter-grid">
       <el-select v-model="query.fundCode" filterable clearable placeholder="基金选择" style="width: 100%" @change="handleSearch" @visible-change="loadFunds">
         <el-option v-for="fund in funds" :key="fund.fundCode" :label="fund.fundName" :value="fund.fundCode" />
@@ -68,50 +57,14 @@
         </div>
       </div>
     </div>
-
-    <el-dialog v-model="dialog.visible" :title="dialogTitle" width="760px" destroy-on-close>
-      <el-form :model="dialog.form" label-width="120px">
-        <el-form-item label="因子名称">
-          <el-input v-model="dialog.form.name" placeholder="请输入因子名称" />
-        </el-form-item>
-        <el-form-item :label="dialogType === 'derived' ? '基础因子' : '衍生因子'">
-          <el-transfer
-            v-model="dialog.selectedIds"
-            filterable
-            :data="dialog.transferOptions"
-            :titles="['可选项', '已选项']"
-            :props="transferProps"
-          />
-        </el-form-item>
-        <el-form-item label="权重设置">
-          <el-table :data="dialog.weightRows" border>
-            <el-table-column prop="name" label="名称" />
-            <el-table-column label="权重">
-              <template #default="{ row }">
-                <el-input-number v-model="row.weight" :min="0" :max="100" :step="1" />
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="dialog.visible = false">取消</el-button>
-        <el-button type="primary" :loading="dialog.saving" @click="submitDialog">创建</el-button>
-      </template>
-    </el-dialog>
   </section>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import { ElMessage } from 'element-plus'
-import BaseMaintenance from '../components/BaseMaintenance.vue'
-const maintenance=ref(null)
-async function reloadFactors(){ await loadMeta(); await handleSearch() }
 import * as echarts from 'echarts'
 import {
-  createDerivativeFactor,
-  createStyleFactor,
   getBaseFactorValues,
   getBaseFactors,
   getDerivativeFactors,
@@ -133,12 +86,8 @@ const funds = ref([])
 const rows = ref([])
 const query = reactive({ fundCode: '', factorId: '', dateRange: [] })
 const page = reactive({ page: 1, pageSize: 10 })
-const dialog = reactive({ visible: false, type: 'derived', form: { name: '' }, selectedIds: [], transferOptions: [], weightRows: [], saving: false })
 
 const treeProps = { children: 'children', label: 'name' }
-const transferProps = { key: 'id', label: 'label' }
-const dialogType = computed(() => dialog.type)
-const dialogTitle = computed(() => dialog.type === 'derived' ? '创建衍生因子' : '创建风格因子')
 const pagedRows = computed(() => rows.value.slice((page.page - 1) * page.pageSize, page.page * page.pageSize))
 const filteredTree = computed(() => filterTree(treeData.value, treeKeyword.value))
 
@@ -211,23 +160,29 @@ async function loadMeta() {
     ...(styleFactors || []).map(item => ({ id: item.id, code: item.code, name: item.name, type: 'style' }))
   ]
 
-  // 构建因子树：每个分类下挂载属于该分类的基础、衍生与风格因子
-  function attachFactors(catNodes) {
+  // 构建因子树：基础因子库只挂基础因子分类；复合评分等分类归入衍生因子库并挂载对应因子
+  function attachFactors(catNodes, source) {
     return (catNodes || []).map(cat => {
-      const kids = attachFactors(cat.children)
-      const factors = [
-        ...(baseFactors || []).filter(f => f.categoryId === cat.id),
-        ...(derivedFactors || []).filter(f => f.categoryId === cat.id),
-        ...(styleFactors || []).filter(f => f.categoryId === cat.id)
-      ].map(f => ({ id: f.id, name: f.name }))
+      const kids = attachFactors(cat.children, source)
+      const factors = (source || []).filter(f => f.categoryId === cat.id).map(f => ({ id: f.id, name: f.name }))
       const children = [...kids, ...factors]
       return { ...cat, children }
     })
   }
 
+  // 复合评分分类及其下因子归入衍生因子库；其余分类留在基础因子库（id 兼容 cat-5 与 cat5）
+  const isComposite = c => c.id === 'cat-5' || c.id === 'cat5' || c.name === '复合评分'
+  const compositeIds = (categories || []).filter(isComposite).map(c => c.id)
+  const baseCategories = (categories || []).filter(c => !isComposite(c))
+  const compositeCategories = (categories || []).filter(isComposite)
+  const derivedChildren = [
+    ...attachFactors(compositeCategories, [...(derivedFactors || []), ...(styleFactors || [])]),
+    ...(derivedFactors || []).filter(f => !compositeIds.includes(f.categoryId)).map(item => ({ id: item.id, name: item.name }))
+  ]
+
   treeData.value = [
-    { id: 'base-root', name: '基础因子库', children: attachFactors(categories || []) },
-    { id: 'derived-root', name: '衍生因子库', children: (derivedFactors || []).map(item => ({ id: item.id, name: item.name })) },
+    { id: 'base-root', name: '基础因子库', children: attachFactors(baseCategories, baseFactors || []) },
+    { id: 'derived-root', name: '衍生因子库', children: derivedChildren },
     { id: 'style-root', name: '风格因子库', children: (styleFactors || []).map(item => ({ id: item.id, name: item.name })) }
   ]
 
@@ -314,16 +269,6 @@ function resetFilter() {
   return handleSearch()
 }
 
-function exportData() {
-  const csv = ['tradeDate,fundCode,fundName,factorName,value', ...rows.value.map(r => [r.tradeDate, r.fundCode, r.fundName, r.factorName, r.value].join(','))].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = 'factor-data.csv'
-  link.click()
-  URL.revokeObjectURL(link.href)
-}
-
 function renderChart() {
   if (!chartRef.value || !rows.value.length) return
   chartInstance.value?.dispose()
@@ -353,59 +298,11 @@ function renderChart() {
   })
 }
 
-function openCreateDialog(type) {
-  dialog.type = type
-  dialog.visible = true
-  dialog.form = { name: '' }
-  dialog.selectedIds = []
-  dialog.transferOptions = type === 'derived'
-    ? factorOptions.value.filter(i => i.type === 'base').map(i => ({ id: i.id, label: i.name }))
-    : factorOptions.value.filter(i => i.type === 'derived').map(i => ({ id: i.id, label: i.name }))
-  dialog.weightRows = []
-}
-
-watch(() => dialog.selectedIds, () => {
-  dialog.weightRows = dialog.selectedIds.map((id,idx) => ({
-    id,
-    name: dialog.transferOptions.find(i => i.id === id)?.label || id,
-    weight: dialog.selectedIds.length ? (Math.floor(10000 / dialog.selectedIds.length) + (idx < 10000 % dialog.selectedIds.length ? 1 : 0))/100 : 0
-  }))
-}, { deep: true })
-
-async function submitDialog() {
-  if (!dialog.form.name || !dialog.selectedIds.length) return
-  dialog.saving = true
-  try {
-    const payload = {
-      name: dialog.form.name,
-      items: dialog.weightRows.map(row => ({
-        [dialog.type === 'derived' ? 'baseFactorId' : 'derivativeFactorId']: row.id,
-        weight: row.weight
-      }))
-    }
-    const created = dialog.type === 'derived'
-      ? await createDerivativeFactor(payload)
-      : await createStyleFactor(payload)
-    dialog.visible = false
-    await loadMeta()
-    if (created?.id) {
-      query.factorId = created.id
-    }
-    await handleSearch()
-  } catch (err) {
-    ElMessage.error(err.response?.data?.message || '创建因子失败')
-  } finally {
-    dialog.saving = false
-  }
-}
-
 function resizeChart() {
   if (rows.value.length) chartInstance.value?.resize()
 }
 onMounted(async () => {
   window.addEventListener('resize', resizeChart)
-  const mode=new URLSearchParams(location.search).get('manage')
-  if(['base','log'].includes(mode)) maintenance.value?.open(mode)
   await loadMeta()
   if (query.factorId) await handleSearch()
 })

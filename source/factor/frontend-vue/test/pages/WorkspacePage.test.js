@@ -39,14 +39,14 @@ describe('研究工作台的因子导航', () => {
       '/research.html#progress', '/research.html#community',
     ])
     expect(wrapper.findAll('.wm-side-nav a').map(a => a.text())).toEqual([
-      '因子查询', '衍生因子管理', '风格因子管理', '多因子分析', '研究组合分析',
+      '因子查询', '基础因子管理', '衍生因子管理', '风格因子管理', '多因子分析', '研究组合分析',
     ])
   })
 
   it('常驻侧边栏的菜单项只保留文字，不带图标', async () => {
     await workspace()
     const links = wrapper.findAll('.wm-side-nav a')
-    expect(links.length).toBe(5)
+    expect(links.length).toBe(6)
     for (const link of links) {
       expect(link.find('svg').exists()).toBe(false)
       expect(link.text()).toBeTruthy()

@@ -103,6 +103,7 @@ const canManage = ['RESEARCHER', 'SYSTEM_ADMIN'].includes(session?.account.userT
 
 const navItems = [
   { key: 'factor-overview', label: '因子查询' },
+  { key: 'base-factor', label: '基础因子管理', management: true },
   { key: 'derived-factor', label: '衍生因子管理', management: true },
   { key: 'style-factor', label: '风格因子管理', management: true },
   { key: 'multi-factor', label: '多因子分析' },

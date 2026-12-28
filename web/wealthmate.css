@@ -176,8 +176,8 @@
   .wm-header nav > :is(a,button) { font-size:13px }
 }
 
-/* 二级导航常驻侧边栏：左侧白卡片面板拉伸到页面底部 + 纯文字菜单 + 底部隐藏菜单（基金研究、因子管理共用，主题色不变） */
-.wm-body { display:flex; align-items:stretch; gap:16px; padding:16px var(--wm-pad) 0 }
+/* 二级导航常驻侧边栏：左侧白卡片面板与主区高度锚定视口 + 纯文字菜单 + 底部隐藏菜单（基金研究、因子管理共用，主题色不变） */
+.wm-body { display:flex; align-items:stretch; gap:16px; padding:16px var(--wm-pad) }
 .wm-side {
   position:sticky;
   top:16px;
@@ -185,7 +185,7 @@
   flex-direction:column;
   flex:none;
   width:232px;
-  min-height:calc(100dvh - 92px);
+  height:calc(100dvh - 92px);
   background:#fff;
   border:1px solid var(--wm-line);
   border-radius:8px;
@@ -245,7 +245,7 @@
 .wm-side-toggle svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
 .wm-side-toggle:hover { color:var(--wm-purple) }
 .wm-side-toggle:focus-visible { outline:2px solid var(--wm-purple); outline-offset:-2px }
-.wm-main { flex:1; min-width:0 }
+.wm-main { flex:1; min-width:0; height:calc(100dvh - 92px); overflow-y:auto }
 .wm-main > .workspace-main { max-width:none; margin:0; padding:0 0 32px }
 body:has(.wm-side[hidden]) .wm-side-nav { display:none }
 body:has(.wm-side[hidden]) .wm-side {
@@ -275,7 +275,8 @@ body:has(.wm-side[hidden]) .wm-side-toggle svg { width:18px; height:18px }
 body:has(.wm-side[hidden]) .wm-side-toggle:hover { border-color:var(--wm-purple); background:var(--wm-faint,#f6f7fb); color:var(--wm-purple) }
 @media (max-width:1040px) {
   .wm-body { display:block; padding-top:12px }
-  .wm-side { position:static; width:auto; min-height:0; margin-bottom:12px }
+  .wm-side { position:static; width:auto; height:auto; margin-bottom:12px }
+  .wm-main { height:auto; overflow:visible }
   .wm-side-nav { flex-direction:row; flex-wrap:wrap; padding:6px }
   .wm-side-nav > :is(a,button) { margin:2px 4px; padding:8px 10px }
   .wm-side-toggle { display:none }
