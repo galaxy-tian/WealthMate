@@ -8,12 +8,12 @@
   --wm-gap:32px;
 }
 .wm-header {
-  --wm-line:rgba(255,255,255,.28);
-  --wm-nav-bg:var(--wm-purple);
+  --wm-line:#e8e4f1;
+  --wm-nav-bg:#fff;
   position:relative;
   z-index:15;
   background:var(--wm-nav-bg);
-  color:#fff;
+  color:var(--wm-ink);
   font:14px/20px "Segoe UI","Microsoft YaHei UI","PingFang SC","Microsoft YaHei",sans-serif;
   border-bottom:1px solid var(--wm-line);
 }
@@ -32,7 +32,7 @@
   align-items:center;
   flex:none;
   gap:8px;
-  color:#fff;
+  color:var(--wm-ink);
   font:700 20px/1.25 Arial,"Microsoft YaHei",sans-serif;
   letter-spacing:-.55px;
   padding:0;
@@ -48,7 +48,7 @@
   gap:var(--wm-gap);
   overflow-x:auto;
   scrollbar-width:thin;
-  scrollbar-color:rgba(255,255,255,.45) transparent;
+  scrollbar-color:#c7bfe5 transparent;
   overscroll-behavior-inline:contain;
 }
 .wm-header .wm-primary { min-width:0; flex:1; gap:0; --tab-padding:16px }
@@ -63,7 +63,7 @@
   min-height:60px;
   border:0;
   border-radius:0;
-  color:#fff;
+  color:var(--wm-ink);
   background:none;
   text-decoration:none;
   white-space:nowrap;
@@ -77,9 +77,9 @@
   padding-inline:var(--tab-padding);
   transition:color .16s;
 }
-.wm-header nav > :is(a,button):hover { color:rgba(255,255,255,.82) }
+.wm-header nav > :is(a,button):hover { color:var(--wm-purple) }
 .wm-header nav > :is(.is-current,[aria-current="page"]) {
-  color:#fff;
+  color:var(--wm-purple);
   font-weight:650;
 }
 .wm-header .wm-primary > :is(.is-current,[aria-current="page"])::after {
@@ -91,7 +91,7 @@
 }
 .wm-secondary {
   --wm-purple:#7046c5;
-  --wm-ink:#fff;
+  --wm-ink:#514968;
   background:#faf9fe;
   box-shadow:inset 0 1px var(--wm-line);
 }
@@ -102,20 +102,20 @@
   align-items:center;
   padding:0;
   gap:5px;
-  color:#fff;
+  color:var(--wm-purple);
   font:inherit;
   border:0;
   background:none;
   cursor:pointer;
   text-decoration:none;
 }
-.wm-header .wm-link:hover { color:rgba(255,255,255,.82); text-decoration:underline; text-underline-offset:4px }
+.wm-header .wm-link:hover { color:var(--wm-purple); text-decoration:underline; text-underline-offset:4px }
 .wm-header .wm-icon {
   position:relative;
   display:grid;
   place-items:center;
   cursor:pointer;
-  color:#fff;
+  color:var(--wm-ink);
   border:0;
   background:none;
   width:32px;
@@ -123,8 +123,8 @@
   padding:0;
 }
 .wm-header .wm-icon svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
-.wm-header .wm-icon[aria-current="page"], .wm-header .wm-icon:hover, .wm-header .wm-icon[aria-expanded="true"] { color:rgba(255,255,255,.82) }
-.wm-header :is(button,a):focus-visible { outline:2px solid #fff; outline-offset:-2px }
+.wm-header .wm-icon[aria-current="page"], .wm-header .wm-icon:hover, .wm-header .wm-icon[aria-expanded="true"] { color:var(--wm-purple) }
+.wm-header :is(button,a):focus-visible { outline:2px solid var(--wm-purple); outline-offset:-2px }
 @media (min-width:2200px) {
   :root { --wm-width:2560px }
 }
