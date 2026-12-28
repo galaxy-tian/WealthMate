@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.strategy.mapper.StrategyMapper">
+
+    <select id="selectStrategyPage" resultType="com.example.advisor.strategy.dto.StrategyResponse">
+        SELECT s.id AS strategyId,
+               s.strategy_code AS strategyCode,
+               s.strategy_name AS strategyName,
+               s.strategy_type AS strategyType,
+               s.risk_level AS riskLevel,
+               s.investment_objective AS investmentObjective,
+               s.investment_horizon AS investmentHorizon,
+               s.target_return AS targetReturn,
+               s.max_drawdown_limit AS maxDrawdownLimit,
+               s.applicable_customer AS applicableCustomer,
+               s.description AS description,
+               s.status AS status,
+               s.version AS version,
+               s.creator_name AS creatorName,
+               COUNT(DISTINCT sh.fund_id) AS fundCount,
+               s.created_at AS createdAt,
+               s.updated_at AS updatedAt
+        FROM strategy s
+        LEFT JOIN strategy_holding sh ON sh.strategy_id = s.id
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (INSTR(LOWER(s.strategy_code), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(s.strategy_name), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(s.description), LOWER(TRIM(#{query.keyword}))) > 0)
+            </if>
+            <if test="query.strategyCode != null and query.strategyCode != ''">
+                AND INSTR(LOWER(s.strategy_code), LOWER(TRIM(#{query.strategyCode}))) > 0
+            </if>
+            <if test="query.strategyName != null and query.strategyName != ''">
+                AND INSTR(LOWER(s.strategy_name), LOWER(TRIM(#{query.strategyName}))) > 0
+            </if>
+            <if test="query.strategyType != null and query.strategyType != ''">
+                AND s.strategy_type = #{query.strategyType}
+            </if>
+            <if test="query.riskLevel != null and query.riskLevel != ''">
+                AND s.risk_level = #{query.riskLevel}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND s.status = #{query.status}
+            </if>
+            <if test="query.creator != null and query.creator != ''">
+                AND INSTR(LOWER(s.creator_name), LOWER(TRIM(#{query.creator}))) > 0
+            </if>
+        </where>
+        GROUP BY s.id, s.strategy_code, s.strategy_name, s.strategy_type, s.risk_level,
+                 s.investment_objective, s.investment_horizon, s.target_return, s.max_drawdown_limit,
+                 s.applicable_customer, s.description, s.status, s.version, s.creator_name,
+                 s.created_at, s.updated_at
+        ORDER BY s.id DESC
+    </select>
+
+    <select id="selectStrategyDetail" resultType="com.example.advisor.strategy.dto.StrategyResponse">
+        SELECT s.id AS strategyId,
+               s.strategy_code AS strategyCode,
+               s.strategy_name AS strategyName,
+               s.strategy_type AS strategyType,
+               s.risk_level AS riskLevel,
+               s.investment_objective AS investmentObjective,
+               s.investment_horizon AS investmentHorizon,
+               s.target_return AS targetReturn,
+               s.max_drawdown_limit AS maxDrawdownLimit,
+               s.applicable_customer AS applicableCustomer,
+               s.description AS description,
+               s.status AS status,
+               s.version AS version,
+               s.creator_name AS creatorName,
+               s.created_at AS createdAt,
+               s.updated_at AS updatedAt
+        FROM strategy s
+        WHERE s.id = #{strategyId}
+    </select>
+
+</mapper>

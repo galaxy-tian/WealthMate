@@ -1,0 +1,47 @@
+server:
+  port: 8080
+
+spring:
+  profiles:
+    default: unified
+  application:
+    name: robo-advisor-system
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://localhost:3306/robo_advisor?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.example.advisor.fund.entity
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+dify:
+  base-url: ${DIFY_BASE_URL:http://localhost:8090}
+  api-key: ${DIFY_API_KEY:}
+  connect-timeout: ${DIFY_CONNECT_TIMEOUT:10s}
+  read-timeout: ${DIFY_READ_TIMEOUT:300s}
+
+model-gateway:
+  base-url: ${MODEL_GATEWAY_BASE_URL:http://localhost:11435}
+  api-key: ${MODEL_GATEWAY_API_KEY:}
+  model: ${MODEL_GATEWAY_MODEL:qwen3:8b}
+  connect-timeout: ${MODEL_GATEWAY_CONNECT_TIMEOUT:10s}
+  read-timeout: ${MODEL_GATEWAY_READ_TIMEOUT:180s}
+  temperature: ${MODEL_GATEWAY_TEMPERATURE:0.2}
+  max-tokens: ${MODEL_GATEWAY_MAX_TOKENS:1536}
+
+logging:
+  level:
+    com.example.advisor: info
+    com.baomidou.mybatisplus: info
+    org.flywaydb: info

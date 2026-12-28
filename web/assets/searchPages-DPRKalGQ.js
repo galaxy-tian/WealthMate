@@ -1,0 +1,1 @@
+async function r(o){const t=[];for(let a=1;;a++){const{data:e}=await o(a);if(!e.records.length||e.pageNo&&e.pageNo<a||(t.push(...e.records),!Number.isFinite(Number(e.total))||t.length>=e.total))break}return t}export{r as c};

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.factor.mapper.FactorMapper">
+
+    <select id="selectFactorPage" resultType="com.example.advisor.factor.dto.FactorResponse">
+        SELECT f.id AS factorId,
+               f.factor_code AS factorCode,
+               f.factor_name AS factorName,
+               f.factor_type AS factorType,
+               f.factor_category AS factorCategory,
+               f.target_type AS targetType,
+               f.source_type AS sourceType,
+               f.data_source AS dataSource,
+               f.value_unit AS valueUnit,
+               f.calculation_frequency AS calculationFrequency,
+               f.formula AS formula,
+               f.description AS description,
+               f.applicable_scope AS applicableScope,
+               f.status AS status,
+               f.created_at AS createdAt,
+               f.updated_at AS updatedAt,
+               (SELECT COUNT(1) FROM factor_tree_node n WHERE n.factor_id = f.id) AS treeNodeCount,
+               (SELECT COUNT(1) FROM factor_value fv WHERE fv.factor_id = f.id AND fv.value_date = (
+                   SELECT MAX(fv2.value_date) FROM factor_value fv2 WHERE fv2.factor_id = f.id
+               )) AS latestValueCount
+        FROM factor f
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (INSTR(LOWER(f.factor_code), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(f.factor_name), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(f.description), LOWER(TRIM(#{query.keyword}))) > 0)
+            </if>
+            <if test="query.factorCode != null and query.factorCode != ''">
+                AND INSTR(LOWER(f.factor_code), LOWER(TRIM(#{query.factorCode}))) > 0
+            </if>
+            <if test="query.factorName != null and query.factorName != ''">
+                AND INSTR(LOWER(f.factor_name), LOWER(TRIM(#{query.factorName}))) > 0
+            </if>
+            <if test="query.factorType != null and query.factorType != ''">
+                AND f.factor_type = #{query.factorType}
+            </if>
+            <if test="query.category != null and query.category != ''">
+                AND f.factor_category = #{query.category}
+            </if>
+            <if test="query.factorCategory != null and query.factorCategory != ''">
+                AND f.factor_category = #{query.factorCategory}
+            </if>
+            <if test="query.targetType != null and query.targetType != ''">
+                AND f.target_type = #{query.targetType}
+            </if>
+            <if test="query.dataSource != null and query.dataSource != ''">
+                AND f.data_source = #{query.dataSource}
+            </if>
+            <if test="query.sourceType != null and query.sourceType != ''">
+                AND f.source_type = #{query.sourceType}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND f.status = #{query.status}
+            </if>
+        </where>
+        ORDER BY f.id DESC
+    </select>
+
+    <select id="selectFactorDetail" resultType="com.example.advisor.factor.dto.FactorResponse">
+        SELECT f.id AS factorId,
+               f.factor_code AS factorCode,
+               f.factor_name AS factorName,
+               f.factor_type AS factorType,
+               f.factor_category AS factorCategory,
+               f.target_type AS targetType,
+               f.source_type AS sourceType,
+               f.data_source AS dataSource,
+               f.value_unit AS valueUnit,
+               f.calculation_frequency AS calculationFrequency,
+               f.formula AS formula,
+               f.description AS description,
+               f.applicable_scope AS applicableScope,
+               f.status AS status,
+               f.created_at AS createdAt,
+               f.updated_at AS updatedAt,
+               (SELECT COUNT(1) FROM factor_tree_node n WHERE n.factor_id = f.id) AS treeNodeCount,
+               (SELECT COUNT(1) FROM factor_value fv WHERE fv.factor_id = f.id AND fv.value_date = (
+                   SELECT MAX(fv2.value_date) FROM factor_value fv2 WHERE fv2.factor_id = f.id
+               )) AS latestValueCount
+        FROM factor f
+        WHERE f.id = #{factorId}
+    </select>
+
+</mapper>

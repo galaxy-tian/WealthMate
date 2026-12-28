@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.RebalanceTaskAccountMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO rebalance_task_account (
+            task_id,
+            wealth_account_id,
+            status,
+            created_at
+        ) VALUES
+        <foreach collection="records" item="item" separator=",">
+            (
+                #{item.taskId},
+                #{item.wealthAccountId},
+                #{item.status},
+                CURRENT_TIMESTAMP
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectTaskAccountList" resultType="com.example.advisor.trade.dto.RebalanceTaskAccountResponse">
+        SELECT rta.id AS taskAccountId,
+               rta.wealth_account_id AS wealthAccountId,
+               wa.account_no AS accountNo,
+               wa.customer_no AS customerNo,
+               wa.customer_name AS customerName,
+               rta.status AS status
+        FROM rebalance_task_account rta
+        INNER JOIN wealth_account wa ON rta.wealth_account_id = wa.id
+        WHERE rta.task_id = #{taskId}
+        ORDER BY rta.id ASC
+    </select>
+
+</mapper>

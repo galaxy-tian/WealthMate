@@ -1,0 +1,38 @@
+server:
+  port: 8082
+  servlet:
+    session:
+      cookie:
+        name: FACTORSESSION
+        same-site: strict
+spring:
+  application:
+    name: factor-management-subsystem
+  profiles:
+    active: jpa
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${ADVISOR_DB_URL}
+    username: ${ADVISOR_DB_USER:advisor_local}
+    password: ${ADVISOR_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 1
+  sql:
+    init:
+      mode: never
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    database-platform: org.hibernate.dialect.MySQLDialect
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# ── Dify 智能助手配置 ──
+dify:
+  api-url: http://localhost/v1
+  api-key: ${DIFY_API_KEY:}

@@ -1,0 +1,22 @@
+server:
+  port: 18080
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${ADVISOR_DB_URL}
+    username: ${ADVISOR_DB_USER:advisor_local}
+    password: ${ADVISOR_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 1
+  sql:
+    init:
+      mode: never
+  flyway:
+    enabled: false
+
+advisor:
+  unified: true
+
+trade.channel.enabled: true
+trade.funding.enabled: true

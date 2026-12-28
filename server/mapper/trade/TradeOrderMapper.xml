@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.TradeOrderMapper">
+
+    <sql id="ClientOrderSummaryWhere">
+        WHERE wa.customer_id = #{customerId}
+          AND wa.is_test_data = 0
+          AND o.order_no NOT LIKE 'E2E\_%'
+          AND o.order_no NOT LIKE 'DEMO\_%'
+          AND o.order_no NOT LIKE 'TEST\_%'
+          AND LOWER(COALESCE(o.order_no, '')) NOT LIKE '%demo%'
+          AND LOWER(COALESCE(o.order_no, '')) NOT LIKE '%test%'
+          AND LOWER(COALESCE(o.order_no, '')) NOT LIKE '%playwright%'
+          AND LOWER(COALESCE(o.order_no, '')) NOT LIKE '%random%'
+          AND LOWER(COALESCE(pp.product_code, '')) NOT LIKE '%demo%'
+          AND LOWER(COALESCE(pp.product_code, '')) NOT LIKE '%test%'
+          AND LOWER(COALESCE(pp.product_name, '')) NOT LIKE '%demo%'
+          AND LOWER(COALESCE(pp.product_name, '')) NOT LIKE '%test%'
+          AND LOWER(COALESCE(pp.product_name, '')) NOT LIKE '%playwright%'
+          AND LOWER(COALESCE(pp.product_name, '')) NOT LIKE '%portfolio product%'
+          AND LOWER(COALESCE(pp.product_name, '')) NOT LIKE '%smoke test%'
+          AND LOWER(COALESCE(pp.product_name, '')) NOT LIKE '%random%'
+        <if test="query.orderType != null and query.orderType != ''">
+          AND o.order_type = #{query.orderType}
+        </if>
+        <if test="query.orderStatus != null and query.orderStatus != ''">
+          AND o.status = #{query.orderStatus}
+        </if>
+        <if test="(query.orderStatus == null or query.orderStatus == '') and query.status != null and query.status != ''">
+          AND o.status = #{query.status}
+        </if>
+        <if test="query.productId != null">
+          AND o.product_id = #{query.productId}
+        </if>
+        <if test="query.startDate != null">
+          AND COALESCE(o.submitted_at, o.created_at) &gt;= #{query.startDate}
+        </if>
+        <if test="query.endDate != null">
+          AND COALESCE(o.submitted_at, o.created_at) &lt; #{query.endDate} + INTERVAL 1 DAY
+        </if>
+        <if test="query.keyword != null and query.keyword != ''">
+          AND (
+              INSTR(LOWER(o.order_no), LOWER(TRIM(#{query.keyword}))) > 0
+              OR INSTR(LOWER(pp.product_code), LOWER(TRIM(#{query.keyword}))) > 0
+              OR INSTR(LOWER(pp.product_name), LOWER(TRIM(#{query.keyword}))) > 0
+          )
+        </if>
+    </sql>
+
+    <select id="countClientOrderSummaries" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM trade_order o
+        INNER JOIN wealth_account wa ON o.wealth_account_id = wa.id
+        LEFT JOIN portfolio_product pp ON o.product_id = pp.id
+        <include refid="ClientOrderSummaryWhere"/>
+    </select>
+
+    <select id="selectClientOrderSummaryPage" resultType="com.example.advisor.client.dto.ClientOrderListResponse">
+        SELECT o.id AS orderId,
+               o.order_no AS orderNo,
+               o.order_type AS orderType,
+               o.product_id AS productId,
+               COALESCE(pp.product_name, '投顾组合') AS productName,
+               COALESCE(o.client_amount, (
+                   SELECT SUM(oi.amount)
+                   FROM trade_order_item oi
+                   WHERE oi.order_id = o.id
+               ), 0) AS applyAmount,
+               o.client_shares AS applyShare,
+               COALESCE((
+                   SELECT SUM(d.confirmed_amount)
+                   FROM delivery_order d
+                   WHERE d.order_id = o.id
+               ), 0) AS confirmedAmount,
+               o.confirmed_product_shares AS confirmedShare,
+               COALESCE((
+                   SELECT SUM(fd.fee_amount)
+                   FROM fee_detail fd
+                   WHERE fd.order_id = o.id OR fd.trade_order_id = o.id
+               ), 0) AS feeAmount,
+               o.status AS status,
+               COALESCE(o.submitted_at, o.created_at) AS applyTime,
+               (
+                   SELECT MAX(CASE WHEN d.result != 'PENDING' THEN d.confirmed_at END)
+                   FROM delivery_order d
+                   WHERE d.order_id = o.id
+               ) AS confirmedTime
+        FROM trade_order o
+        INNER JOIN wealth_account wa ON o.wealth_account_id = wa.id
+        LEFT JOIN portfolio_product pp ON o.product_id = pp.id
+        <include refid="ClientOrderSummaryWhere"/>
+        ORDER BY COALESCE(o.submitted_at, o.created_at) DESC,
+                 o.created_at DESC,
+                 o.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <!-- One scalar per order: mixed directions must not multiply rows or page totals. -->
+    <sql id="settlementState">
+        (SELECT CASE WHEN COUNT(*)=0 THEN 'NONE'
+                     WHEN SUM(d.result='PENDING')>0 THEN 'PENDING'
+                     WHEN COUNT(DISTINCT d.result)=1 THEN MAX(d.result)
+                     ELSE 'PARTIAL_SUCCESS' END FROM delivery_order d WHERE d.order_id=o.id)
+    </sql>
+    <sql id="orderProgress">
+        (SELECT CASE WHEN COUNT(DISTINCT i.direction)>1 THEN 'MIXED' ELSE MAX(i.direction) END
+         FROM trade_order_item i WHERE i.order_id=o.id) AS direction,
+        (SELECT COUNT(*) FROM trade_order_item i WHERE i.order_id=o.id) AS itemCount,
+        (SELECT COUNT(*) FROM delivery_order d WHERE d.order_id=o.id AND d.result='PENDING') AS pendingCount,
+        (SELECT COUNT(*) FROM error_trade_record e WHERE e.order_id=o.id AND e.handle_status!='RESOLVED' AND (e.handle_status!='CLOSED' OR e.resolved_at IS NULL)) AS openErrorCount,
+        (SELECT orig.order_no FROM trade_order orig WHERE orig.id=o.original_order_id) AS originalOrderNo,
+        <include refid="settlementState"/> AS settlementStatus
+    </sql>
+
+    <select id="selectOrderPage" resultType="com.example.advisor.trade.dto.TradeOrderResponse">
+        SELECT o.id AS orderId,
+               o.order_no AS orderNo,
+               <include refid="orderProgress"/>,
+               o.task_id AS taskId,
+               o.product_id AS productId,
+               pp.product_name AS productName,
+               o.wealth_account_id AS wealthAccountId,
+               o.account_rebalance_id AS accountRebalanceId,
+               o.original_order_id AS originalOrderId,
+               o.original_delivery_id AS originalDeliveryId,
+               o.error_record_id AS errorRecordId,
+               o.original_fund_id AS originalFundId,
+               o.replacement_fund_id AS replacementFundId,
+               wa.account_no AS accountNo,
+               wa.customer_no AS customerNo,
+               wa.customer_name AS customerName,
+               CONCAT(COALESCE(wa.customer_name, '客户'), '-财富账户') AS accountName,
+               CONCAT(COALESCE(wa.customer_name, '客户'), '-财富账户（', wa.account_no, '）') AS accountDisplayName,
+               o.order_type AS orderType,
+               o.source_type AS sourceType,
+               o.status AS status,
+               o.reject_reason AS rejectReason,
+               o.submitted_at AS submittedAt,
+               o.created_at AS createdAt
+        FROM trade_order o
+        INNER JOIN portfolio_product pp ON o.product_id = pp.id
+        INNER JOIN wealth_account wa ON o.wealth_account_id = wa.id
+        <where>
+            <if test="query.orderIdText != null and query.orderIdText != ''">
+                AND INSTR(LOWER(CAST(o.id AS CHAR)), LOWER(TRIM(#{query.orderIdText}))) > 0
+            </if>
+            <if test="query.businessKey != null and query.businessKey != ''">
+                AND INSTR(LOWER(o.business_key), LOWER(TRIM(#{query.businessKey}))) > 0
+            </if>
+            <if test="query.customer != null and query.customer != ''">
+                AND (INSTR(LOWER(wa.customer_name), LOWER(TRIM(#{query.customer}))) > 0
+                     OR INSTR(LOWER(wa.customer_no), LOWER(TRIM(#{query.customer}))) > 0
+                     OR INSTR(LOWER(wa.account_no), LOWER(TRIM(#{query.customer}))) > 0)
+            </if>
+            <if test="query.product != null and query.product != ''">
+                AND (INSTR(LOWER(pp.product_name), LOWER(TRIM(#{query.product}))) > 0
+                     OR INSTR(LOWER(pp.product_code), LOWER(TRIM(#{query.product}))) > 0
+                     OR INSTR(LOWER(CAST(pp.id AS CHAR)), LOWER(TRIM(#{query.product}))) > 0)
+            </if>
+            <if test="query.settlementStatus != null and query.settlementStatus != ''">
+                AND <include refid="settlementState"/> = #{query.settlementStatus}
+            </if>
+            <if test="query.taskId != null">
+                AND o.task_id = #{query.taskId}
+            </if>
+            <if test="query.productId != null">
+                AND o.product_id = #{query.productId}
+            </if>
+            <if test="query.wealthAccountId != null">
+                AND o.wealth_account_id = #{query.wealthAccountId}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND o.status = #{query.status}
+            </if>
+            <if test="query.orderType != null and query.orderType != ''">
+                <choose>
+                    <when test="query.orderType == 'PURCHASE'">AND o.order_type IN ('BUY','PURCHASE','SUBSCRIBE')</when>
+                    <otherwise>AND o.order_type = #{query.orderType}</otherwise>
+                </choose>
+            </if>
+            <if test="query.orderNo != null and query.orderNo != ''">
+                AND INSTR(LOWER(o.order_no), LOWER(TRIM(#{query.orderNo}))) > 0
+            </if>
+            <if test="query.tradeOrderNo != null and query.tradeOrderNo != ''">
+                AND INSTR(LOWER(o.order_no), LOWER(TRIM(#{query.tradeOrderNo}))) > 0
+            </if>
+            <if test="query.direction != null and query.direction != ''">
+                AND EXISTS (
+                    SELECT 1 FROM trade_order_item direction_item
+                    WHERE direction_item.order_id = o.id
+                      AND direction_item.direction = #{query.direction}
+                )
+            </if>
+            <if test="!query.includeTestData">
+                AND wa.is_test_data = 0
+                AND o.order_no NOT LIKE 'E2E\_%'
+                AND o.order_no NOT LIKE 'DEMO\_%'
+                AND o.order_no NOT LIKE 'TEST\_%'
+                AND LOWER(o.order_no) NOT LIKE '%demo%'
+                AND LOWER(o.order_no) NOT LIKE '%test%'
+                AND LOWER(o.order_no) NOT LIKE '%playwright%'
+                AND LOWER(o.order_no) NOT LIKE '%random%'
+                AND wa.customer_no NOT LIKE 'E2E\_%'
+                AND wa.customer_no NOT LIKE 'DEMO\_%'
+                AND wa.customer_no NOT LIKE 'TEST\_%'
+                AND wa.customer_name NOT LIKE 'E2E\_%'
+                AND wa.customer_name NOT LIKE 'DEMO\_%'
+                AND wa.customer_name NOT LIKE 'TEST\_%'
+                AND LOWER(wa.customer_no) NOT LIKE '%demo%'
+                AND LOWER(wa.customer_name) NOT LIKE '%demo%'
+                AND LOWER(wa.customer_name) NOT LIKE '%test%'
+                AND LOWER(wa.customer_name) NOT LIKE '%playwright%'
+                AND pp.product_code NOT LIKE 'E2E\_%'
+                AND pp.product_code NOT LIKE 'DEMO\_%'
+                AND pp.product_code NOT LIKE 'TEST\_%'
+                AND pp.product_name NOT LIKE 'E2E\_%'
+                AND pp.product_name NOT LIKE 'DEMO\_%'
+                AND pp.product_name NOT LIKE 'TEST\_%'
+                AND LOWER(pp.product_code) NOT LIKE '%demo%'
+                AND LOWER(pp.product_code) NOT LIKE '%test%'
+                AND LOWER(pp.product_name) NOT LIKE '%demo%'
+                AND LOWER(pp.product_name) NOT LIKE '%test%'
+                AND LOWER(pp.product_name) NOT LIKE '%playwright%'
+                AND LOWER(pp.product_name) NOT LIKE '%portfolio product%'
+                AND LOWER(pp.product_name) NOT LIKE '%smoke test%'
+                AND LOWER(pp.product_name) NOT LIKE '%random%'
+                AND pp.product_code NOT REGEXP '^RA20260611[0-9A-Z]+$'
+                AND pp.product_name NOT REGEXP '组合[[:space:]]*[A-Z0-9]{5,}$'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%demo%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%test%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%playwright%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%portfolio product%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%smoke test product%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%random%'
+            </if>
+        </where>
+        ORDER BY COALESCE(o.submitted_at, o.created_at) DESC,
+                 o.created_at DESC,
+                 o.id DESC
+    </select>
+
+    <select id="selectOrderListByTaskId" resultType="com.example.advisor.trade.dto.TradeOrderResponse">
+        SELECT o.id AS orderId,
+               o.order_no AS orderNo,
+               <include refid="orderProgress"/>,
+               o.task_id AS taskId,
+               o.product_id AS productId,
+               pp.product_name AS productName,
+               o.wealth_account_id AS wealthAccountId,
+               o.account_rebalance_id AS accountRebalanceId,
+               o.original_order_id AS originalOrderId,
+               o.original_delivery_id AS originalDeliveryId,
+               o.error_record_id AS errorRecordId,
+               o.original_fund_id AS originalFundId,
+               o.replacement_fund_id AS replacementFundId,
+               wa.account_no AS accountNo,
+               wa.customer_no AS customerNo,
+               wa.customer_name AS customerName,
+               CONCAT(COALESCE(wa.customer_name, '客户'), '-财富账户') AS accountName,
+               CONCAT(COALESCE(wa.customer_name, '客户'), '-财富账户（', wa.account_no, '）') AS accountDisplayName,
+               o.order_type AS orderType,
+               o.source_type AS sourceType,
+               o.status AS status,
+               o.reject_reason AS rejectReason,
+               o.submitted_at AS submittedAt,
+               o.created_at AS createdAt
+        FROM trade_order o
+        INNER JOIN portfolio_product pp ON o.product_id = pp.id
+        INNER JOIN wealth_account wa ON o.wealth_account_id = wa.id
+        WHERE o.task_id = #{taskId}
+        ORDER BY o.id ASC
+    </select>
+
+    <select id="selectOrderErrors" resultType="com.example.advisor.trade.dto.OrderErrorLink">
+        SELECT e.id AS errorId, COALESCE((SELECT h.error_task_no FROM error_handling_task h
+                  WHERE h.delivery_order_id=e.settlement_id ORDER BY h.id DESC LIMIT 1),e.error_no) AS errorNo,
+               e.handle_status AS handleStatus, e.order_detail_id AS orderItemId,
+               orig.id AS originalOrderId, orig.order_no AS originalOrderNo,
+               retry.id AS retryOrderId, retry.order_no AS retryOrderNo
+        FROM error_trade_record e JOIN trade_order orig ON orig.id=e.order_id
+        LEFT JOIN trade_order retry ON retry.error_record_id=e.id AND retry.original_order_id=e.order_id
+        WHERE e.order_id=#{orderId} OR retry.id=#{orderId}
+        ORDER BY e.id, retry.id
+    </select>
+
+    <select id="selectOrderDetail" resultType="com.example.advisor.trade.dto.TradeOrderDetailResponse">
+        SELECT o.id AS orderId,
+               o.order_no AS orderNo,
+               o.task_id AS taskId,
+               o.product_id AS productId,
+               o.wealth_account_id AS wealthAccountId,
+               o.account_rebalance_id AS accountRebalanceId,
+               o.original_order_id AS originalOrderId,
+               o.original_delivery_id AS originalDeliveryId,
+               o.error_record_id AS errorRecordId,
+               o.original_fund_id AS originalFundId,
+               o.replacement_fund_id AS replacementFundId,
+               wa.account_no AS accountNo,
+               wa.customer_no AS customerNo,
+               wa.customer_name AS customerName,
+               CONCAT(COALESCE(wa.customer_name, '客户'), '-财富账户') AS accountName,
+               CONCAT(COALESCE(wa.customer_name, '客户'), '-财富账户（', wa.account_no, '）') AS accountDisplayName,
+               pp.product_name AS productName,
+               o.order_type AS orderType,
+               o.source_type AS sourceType,
+               o.status AS status, o.reject_reason AS rejectReason,
+               t.task_no AS taskNo, ar.rebalance_no AS rebalanceNo
+        FROM trade_order o
+        INNER JOIN wealth_account wa ON o.wealth_account_id = wa.id
+        LEFT JOIN portfolio_product pp ON o.product_id = pp.id
+        LEFT JOIN rebalance_task t ON t.id=o.task_id
+        LEFT JOIN account_rebalance ar ON ar.id=o.account_rebalance_id
+        WHERE o.id = #{orderId}
+    </select>
+
+</mapper>

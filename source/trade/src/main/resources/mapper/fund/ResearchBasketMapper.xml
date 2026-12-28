@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.fund.mapper.ResearchBasketMapper">
+
+    <select id="selectBasketPage" resultType="com.example.advisor.fund.dto.ResearchBasketListResponse">
+        SELECT rb.id AS basketId,
+               rb.basket_name AS basketName,
+               rb.description AS description,
+               COUNT(rbf.fund_id) AS fundCount,
+               rb.created_at AS createdAt
+        FROM research_basket rb
+        LEFT JOIN research_basket_fund rbf ON rb.id = rbf.basket_id
+        <where>
+            rb.created_by = #{owner}
+            <if test="keyword != null and keyword != ''">
+                AND (INSTR(LOWER(rb.basket_name), LOWER(TRIM(#{keyword}))) > 0
+                OR INSTR(LOWER(rb.description), LOWER(TRIM(#{keyword}))) > 0)
+            </if>
+        </where>
+        GROUP BY rb.id, rb.basket_name, rb.description, rb.created_at
+        ORDER BY rb.id DESC
+    </select>
+
+</mapper>

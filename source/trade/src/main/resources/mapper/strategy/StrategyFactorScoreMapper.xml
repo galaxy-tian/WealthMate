@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.strategy.mapper.StrategyFactorScoreMapper">
+
+    <select id="selectScoreList" resultType="com.example.advisor.strategy.dto.StrategyFactorScoreResponse">
+        SELECT sfs.id AS scoreId,
+               sfs.strategy_id AS strategyId,
+               sfs.fund_id AS fundId,
+               f.fund_code AS fundCode,
+               f.fund_name AS fundName,
+               sfs.score_date AS scoreDate,
+               sfs.total_score AS totalScore,
+               sfs.detail_json AS detailJson
+        FROM strategy_factor_score sfs
+        INNER JOIN fund f ON sfs.fund_id = f.id
+        WHERE sfs.strategy_id = #{strategyId}
+        ORDER BY sfs.score_date DESC, sfs.id DESC
+    </select>
+
+    <select id="selectLatestFactorValues" resultType="com.example.advisor.strategy.dto.StrategyScoreFactorValueDTO">
+        SELECT fv.factor_id AS factorId,
+               fa.factor_code AS factorCode,
+               fa.factor_name AS factorName,
+               fv.factor_value AS factorValue
+        FROM factor_value fv
+        INNER JOIN factor fa ON fv.factor_id = fa.id
+        INNER JOIN (
+            SELECT factor_id, MAX(value_date) AS max_value_date
+            FROM factor_value
+            WHERE target_type = 'FUND'
+              AND target_id = #{fundId}
+              AND factor_id IN
+              <foreach collection="factorIds" item="factorId" open="(" separator="," close=")">
+                  #{factorId}
+              </foreach>
+            GROUP BY factor_id
+        ) latest ON latest.factor_id = fv.factor_id AND latest.max_value_date = fv.value_date
+        WHERE fv.target_type = 'FUND'
+          AND fv.target_id = #{fundId}
+        ORDER BY fv.factor_id ASC
+    </select>
+
+    <insert id="upsertScore">
+        INSERT INTO strategy_factor_score (
+            strategy_id,
+            fund_id,
+            score_date,
+            total_score,
+            detail_json,
+            created_at
+        ) VALUES (
+            #{strategyId},
+            #{fundId},
+            #{scoreDate},
+            #{totalScore},
+            #{detailJson},
+            CURRENT_TIMESTAMP
+        )
+        ON DUPLICATE KEY UPDATE
+            total_score = #{totalScore},
+            detail_json = #{detailJson}
+    </insert>
+
+    <insert id="upsertScore" databaseId="kingbase">
+        INSERT INTO strategy_factor_score (
+            strategy_id,
+            fund_id,
+            score_date,
+            total_score,
+            detail_json,
+            created_at
+        ) VALUES (
+            #{strategyId},
+            #{fundId},
+            #{scoreDate},
+            #{totalScore},
+            #{detailJson},
+            CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (strategy_id, fund_id, score_date) DO UPDATE SET
+            total_score = EXCLUDED.total_score,
+            detail_json = EXCLUDED.detail_json
+    </insert>
+
+    <insert id="upsertScore" databaseId="postgresql">
+        INSERT INTO strategy_factor_score (
+            strategy_id,
+            fund_id,
+            score_date,
+            total_score,
+            detail_json,
+            created_at
+        ) VALUES (
+            #{strategyId},
+            #{fundId},
+            #{scoreDate},
+            #{totalScore},
+            #{detailJson},
+            CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (strategy_id, fund_id, score_date) DO UPDATE SET
+            total_score = EXCLUDED.total_score,
+            detail_json = EXCLUDED.detail_json
+    </insert>
+
+</mapper>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.portfolio.mapper.PortfolioHoldingMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO portfolio_holding (
+            product_id,
+            fund_id,
+            target_weight,
+            min_weight,
+            max_weight,
+            sort_no,
+            created_at,
+            updated_at
+        ) VALUES
+        <foreach collection="records" item="item" separator=",">
+            (
+                #{item.productId},
+                #{item.fundId},
+                #{item.targetWeight},
+                #{item.minWeight},
+                #{item.maxWeight},
+                #{item.sortNo},
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectHoldingList" resultType="com.example.advisor.portfolio.dto.PortfolioHoldingResponse">
+        SELECT ph.id AS holdingId,
+               ph.product_id AS productId,
+               ph.fund_id AS fundId,
+               f.fund_code AS fundCode,
+               f.fund_name AS fundName,
+               f.fund_type AS fundType,
+               f.risk_level AS riskLevel,
+               fc.company_name AS companyName,
+               ph.target_weight AS targetWeight,
+               ph.min_weight AS minWeight,
+               ph.max_weight AS maxWeight,
+               ph.sort_no AS sortNo
+        FROM portfolio_holding ph
+        INNER JOIN fund f ON ph.fund_id = f.id
+        LEFT JOIN fund_company fc ON f.company_id = fc.id
+        WHERE ph.product_id = #{productId}
+        ORDER BY ph.sort_no ASC, ph.id ASC
+    </select>
+
+</mapper>

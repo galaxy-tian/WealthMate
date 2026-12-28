@@ -1,0 +1,70 @@
+/* 基金研究与因子工作台使用相同的文字、分隔线和主色。 */
+html:root {
+  --ink: var(--wm-ink, #182135);
+  --muted: #657087;
+  --rule: var(--wm-line, #e0e5ec);
+  --paper: #f6f7fb;
+  --fp: var(--wm-purple, #5534b0);
+  --el-color-primary: var(--fp);
+  --el-color-primary-light-3: #8061cb;
+  --el-color-primary-light-5: #a78adb;
+  --el-color-primary-light-7: #cbbbec;
+  --el-color-primary-light-8: #e6dff9;
+  --el-color-primary-light-9: #f4f0fc;
+  --el-color-primary-dark-2: #372575;
+  --el-color-success: #008168;
+  --el-color-danger: #ce3338;
+  --el-color-info: var(--muted);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: #404b64;
+  --el-text-color-secondary: var(--muted);
+  --el-text-color-placeholder: #818ba0;
+  --el-border-radius-base: 0;
+  --el-border-radius-small: 0;
+  --el-border-color: #cfd5e1;
+  --el-border-color-light: var(--rule);
+  --el-border-color-lighter: #e8ebf3;
+  --el-fill-color-light: var(--paper);
+  --el-bg-color-page: white;
+  --el-font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font: 14px/20px var(--el-font-family);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+body button, body input, body textarea { font-family: inherit; font-variant-numeric: tabular-nums; }
+body .el-button + .el-button { margin-left: 0; }
+body .el-button:not(.el-button--small,.is-link,.is-text) { height: 36px; }
+body .el-button.is-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+body .el-select__wrapper:not(.is-small), body .el-input__wrapper:not(.el-input--small *) { min-height: 36px; }
+body .el-table {
+  --el-table-header-bg-color: var(--paper);
+  --el-table-header-text-color: var(--muted);
+  --el-table-row-hover-bg-color: #f7f6fc;
+  --el-table-text-color: var(--ink);
+  --el-table-border-color: #e8ebf3;
+}
+body .el-table th.el-table__cell { font-weight: 500; font-size: 13px; }
+body .el-table td.el-table__cell { padding-block: 9px; }
+body .el-table .el-button + .el-button { margin-left: 16px; }
+body .el-tag:not(.el-select__tags-text) { border: 0; background: transparent; padding: 0; }
+body .el-empty__image { display: none; }
+body .el-empty__description { margin-top: 0; }
+body .el-dialog { max-width: calc(100vw - 32px); }
+body .el-dialog__body { overflow-x: auto; }
+body .el-dialog__footer { display: flex; gap: 12px; justify-content: flex-end; }
+body .el-popper, body .el-message-box, body .el-dialog, body .el-alert,
+body .el-dropdown-menu, body .el-message { border-radius: 0; }
+body .el-pager li.is-active { box-shadow: inset 0 -2px var(--fp); }
+body .el-pagination { max-width: 100%; overflow-x: auto; }
+body .el-alert { background: transparent; padding: 0; }
+body .el-alert--info { color: var(--muted); }
+body .el-dropdown-menu__item.is-disabled { color: var(--muted); }
+body .el-dialog .el-transfer { display: flex; align-items: center; gap: 10px; }
+body .el-transfer-panel { width: clamp(180px, 25vw, 238px); }
+body .el-transfer__buttons { display: grid; padding: 0; gap: 8px; }
+body .el-transfer__buttons .el-button { margin: 0; }

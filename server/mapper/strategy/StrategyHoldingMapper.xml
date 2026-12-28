@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.strategy.mapper.StrategyHoldingMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO strategy_holding (
+            strategy_id,
+            fund_id,
+            target_weight,
+            lower_limit,
+            upper_limit,
+            role_type,
+            selection_reason,
+            factor_score,
+            sort_no,
+            created_at,
+            updated_at
+        ) VALUES
+        <foreach collection="records" item="item" separator=",">
+            (
+                #{item.strategyId},
+                #{item.fundId},
+                #{item.targetWeight},
+                #{item.lowerLimit},
+                #{item.upperLimit},
+                #{item.roleType},
+                #{item.selectionReason},
+                #{item.factorScore},
+                #{item.sortNo},
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectHoldingList" resultType="com.example.advisor.strategy.dto.StrategyHoldingResponse">
+        SELECT sh.id AS holdingId,
+               sh.strategy_id AS strategyId,
+               sh.fund_id AS fundId,
+               f.fund_code AS fundCode,
+               f.fund_name AS fundName,
+               f.fund_type AS fundType,
+               f.risk_level AS riskLevel,
+               fc.company_name AS companyName,
+               sh.target_weight AS targetWeight,
+               sh.lower_limit AS lowerLimit,
+               sh.upper_limit AS upperLimit,
+               sh.role_type AS roleType,
+               sh.selection_reason AS selectionReason,
+               sh.factor_score AS factorScore,
+               stats.metric_day AS metricDate,
+               stats.ret AS return1y,
+               -ABS(stats.dd) AS maxDrawdown,
+               stats.sharpe AS sharpeRatio,
+               CASE WHEN stats.balanced IS NULL OR stats.momentum IS NULL OR stats.stability IS NULL THEN NULL
+                    WHEN stats.momentum &gt; stats.stability THEN '成长型'
+                    WHEN stats.momentum &lt; stats.stability THEN '防御型' ELSE '均衡型' END AS primaryStyle,
+               sh.sort_no AS sortNo
+        FROM strategy_holding sh
+        INNER JOIN ua_fund f ON sh.fund_id = f.id
+        LEFT JOIN ua_company fc ON f.company_id = fc.id
+        <!-- Limit the aggregation to this strategy's funds at each fund's latest NAV.
+             A missing calculation stays null, including after a NAV revision. -->
+        LEFT JOIN (
+            SELECT held.fund_id, MAX(v.value_date) AS metric_day,
+                   MAX(CASE WHEN def.factor_code='RET_252' THEN v.factor_value END) AS ret,
+                   MAX(CASE WHEN def.factor_code='MDD_252' THEN v.factor_value END) AS dd,
+                   MAX(CASE WHEN def.factor_code='SHARPE_252' THEN v.factor_value END) AS sharpe,
+                   MAX(CASE WHEN def.factor_code='MOMENTUM' THEN v.factor_value END) AS momentum,
+                   MAX(CASE WHEN def.factor_code='STABILITY' THEN v.factor_value END) AS stability,
+                   MAX(CASE WHEN def.factor_code='BALANCED' THEN v.factor_value END) AS balanced
+            FROM (
+                SELECT h.fund_id, MAX(n.nav_date) AS latest_day
+                FROM strategy_holding h JOIN ua_nav n ON n.fund_id=h.fund_id
+                WHERE h.strategy_id=#{strategyId}
+                GROUP BY h.fund_id
+            ) held
+            JOIN ua_factor_value v ON v.target_id=held.fund_id AND v.target_type='FUND'
+                 AND v.value_date=held.latest_day
+            JOIN ua_factor def ON def.id=v.factor_id AND def.status='ACTIVE'
+                 AND def.factor_code IN ('RET_252','MDD_252','SHARPE_252','MOMENTUM','STABILITY','BALANCED')
+            GROUP BY held.fund_id
+        ) stats ON stats.fund_id=sh.fund_id
+        WHERE sh.strategy_id = #{strategyId}
+        ORDER BY sh.sort_no ASC, sh.id ASC
+    </select>
+
+</mapper>

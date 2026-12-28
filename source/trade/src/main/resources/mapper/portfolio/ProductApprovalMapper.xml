@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.portfolio.mapper.ProductApprovalMapper">
+
+    <select id="selectApprovalList" resultType="com.example.advisor.portfolio.dto.ProductApprovalResponse">
+        SELECT pa.id AS approvalId,
+               pa.product_id AS productId,
+               pp.product_code AS productCode,
+               pp.product_name AS productName,
+               pa.product_version AS productVersion,
+               pa.audit_no AS auditNo,
+               pa.approval_type AS approvalType,
+               pa.status AS status,
+               pa.submitter_id AS submitterId,
+               pa.submitter_name AS submitterName,
+               pa.approver_id AS approverId,
+               pa.auditor_id AS auditorId,
+               pa.auditor_name AS auditorName,
+               pa.opinion AS opinion,
+               pa.audit_result AS auditResult,
+               pa.submitted_at AS submittedAt,
+               pa.approved_at AS approvedAt,
+               pa.created_at AS createdAt
+        FROM product_approval pa
+        INNER JOIN portfolio_product pp ON pp.id = pa.product_id
+        WHERE pa.product_id = #{productId}
+        ORDER BY pa.id DESC
+    </select>
+
+    <select id="selectAuditList" resultType="com.example.advisor.portfolio.dto.ProductApprovalResponse">
+        SELECT pa.id AS approvalId,
+               pa.product_id AS productId,
+               pp.product_code AS productCode,
+               pp.product_name AS productName,
+               pa.product_version AS productVersion,
+               pa.audit_no AS auditNo,
+               pa.approval_type AS approvalType,
+               pa.status AS status,
+               pa.submitter_id AS submitterId,
+               pa.submitter_name AS submitterName,
+               pa.approver_id AS approverId,
+               pa.auditor_id AS auditorId,
+               pa.auditor_name AS auditorName,
+               pa.opinion AS opinion,
+               pa.audit_result AS auditResult,
+               pa.submitted_at AS submittedAt,
+               pa.approved_at AS approvedAt,
+               pa.created_at AS createdAt
+        FROM product_approval pa
+        INNER JOIN portfolio_product pp ON pp.id = pa.product_id
+        <where>
+            <if test="status != null and status != ''">
+                AND pa.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (INSTR(LOWER(pp.product_code), LOWER(TRIM(#{keyword}))) > 0
+                    OR INSTR(LOWER(pp.product_name), LOWER(TRIM(#{keyword}))) > 0
+                    OR INSTR(LOWER(pa.audit_no), LOWER(TRIM(#{keyword}))) > 0)
+            </if>
+        </where>
+        ORDER BY pa.id DESC
+    </select>
+
+    <select id="selectAuditDetail" resultType="com.example.advisor.portfolio.dto.ProductApprovalResponse">
+        SELECT pa.id AS approvalId,
+               pa.product_id AS productId,
+               pp.product_code AS productCode,
+               pp.product_name AS productName,
+               pa.product_version AS productVersion,
+               pa.audit_no AS auditNo,
+               pa.approval_type AS approvalType,
+               pa.status AS status,
+               pa.submitter_id AS submitterId,
+               pa.submitter_name AS submitterName,
+               pa.approver_id AS approverId,
+               pa.auditor_id AS auditorId,
+               pa.auditor_name AS auditorName,
+               pa.opinion AS opinion,
+               pa.audit_result AS auditResult,
+               pa.submitted_at AS submittedAt,
+               pa.approved_at AS approvedAt,
+               pa.created_at AS createdAt
+        FROM product_approval pa
+        INNER JOIN portfolio_product pp ON pp.id = pa.product_id
+        WHERE pa.id = #{approvalId}
+    </select>
+
+</mapper>

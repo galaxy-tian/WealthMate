@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.portfolio.mapper.ProductPerformanceMapper">
+
+    <select id="selectPerformanceList" resultType="com.example.advisor.portfolio.dto.ProductPerformanceResponse">
+        SELECT pp.id AS performanceId,
+               pp.product_id AS productId,
+               pp.performance_date AS performanceDate,
+               pp.nav AS nav,
+               pp.daily_return AS dailyReturn,
+               pp.cumulative_return AS cumulativeReturn
+        FROM product_performance pp
+        WHERE pp.product_id = #{productId}
+        ORDER BY pp.performance_date DESC, pp.id DESC
+    </select>
+
+</mapper>

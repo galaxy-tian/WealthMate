@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.portfolio.mapper.PortfolioProductMapper">
+
+    <resultMap id="portfolioProductResponseMap" type="com.example.advisor.portfolio.dto.PortfolioProductResponse">
+        <id column="productId" property="productId"/>
+        <result column="productCode" property="productCode"/>
+        <result column="productName" property="productName"/>
+        <result column="strategyId" property="strategyId"/>
+        <result column="strategyName" property="strategyName"/>
+        <result column="strategyVersion" property="strategyVersion"/>
+        <result column="riskLevel" property="riskLevel"/>
+        <result column="targetReturn" property="targetReturn"/>
+        <result column="investmentHorizon" property="investmentHorizon"/>
+        <result column="minHoldingDays" property="minHoldingDays"/>
+        <result column="suitableCustomer" property="suitableCustomer"/>
+        <result column="productTags" property="productTags"/>
+        <result column="productSummary" property="productSummary"/>
+        <result column="investPeriod" property="investPeriod"/>
+        <result column="productType" property="productType"/>
+        <result column="description" property="description"/>
+        <result column="productStatus" property="status"/>
+        <result column="productVersion" property="version"/>
+        <result column="currentScale" property="currentScale"/>
+        <result column="scaleLimit" property="scaleLimit"/>
+        <result column="creatorName" property="creatorName"/>
+        <result column="createdAt" property="createdAt"/>
+        <result column="updatedAt" property="updatedAt"/>
+        <result column="listedTime" property="listedTime"/>
+        <result column="terminatedTime" property="terminatedTime"/>
+        <association property="summary" javaType="com.example.advisor.portfolio.dto.PortfolioPerformanceSummaryResponse">
+            <result column="summaryProductId" property="productId"/>
+            <result column="summaryLatestDate" property="latestDate"/>
+            <result column="summaryLatestNav" property="latestNav"/>
+            <result column="summaryReturn1y" property="return1y"/>
+            <result column="summaryReturnSinceInception" property="returnSinceInception"/>
+            <result column="summaryMaxDrawdown" property="maxDrawdown"/>
+            <result column="summaryVolatility" property="volatility"/>
+            <result column="summarySharpeRatio" property="sharpeRatio"/>
+        </association>
+    </resultMap>
+
+    <sql id="latestPerformanceJoin">
+        LEFT JOIN (
+            SELECT product_id,
+                   performance_date,
+                   nav,
+                   cumulative_return
+            FROM (
+                SELECT pf.*,
+                       ROW_NUMBER() OVER (PARTITION BY pf.product_id ORDER BY pf.performance_date DESC, pf.id DESC) AS rn
+                FROM product_performance pf
+            ) latest_pf
+            WHERE latest_pf.rn = 1
+        ) perf_summary ON perf_summary.product_id = pp.id
+        LEFT JOIN (
+            SELECT product_id,
+                   annual_return,
+                   annual_volatility,
+                   max_drawdown,
+                   sharpe_ratio
+            FROM (
+                SELECT rm.*,
+                       ROW_NUMBER() OVER (PARTITION BY rm.product_id ORDER BY rm.calculation_date DESC, rm.id DESC) AS rn
+                FROM portfolio_product_risk_metric rm
+            ) latest_rm
+            WHERE latest_rm.rn = 1
+        ) risk_summary ON risk_summary.product_id = pp.id
+    </sql>
+
+    <select id="selectProductPage" resultMap="portfolioProductResponseMap">
+        SELECT pp.id AS productId,
+               pp.product_code AS productCode,
+               pp.product_name AS productName,
+               pp.strategy_id AS strategyId,
+               s.strategy_name AS strategyName,
+               pp.strategy_version AS strategyVersion,
+               pp.risk_level AS riskLevel,
+               pp.target_return AS targetReturn,
+               pp.investment_horizon AS investmentHorizon,
+               pp.min_holding_days AS minHoldingDays,
+               pp.suitable_customer AS suitableCustomer,
+               pp.product_tags AS productTags,
+               pp.product_summary AS productSummary,
+               pp.invest_period AS investPeriod,
+               pp.product_type AS productType,
+               pp.description AS description,
+               pp.status AS productStatus,
+               pp.version AS productVersion,
+               pp.current_scale AS currentScale,
+               pp.scale_limit AS scaleLimit,
+               pp.creator_name AS creatorName,
+               pp.created_at AS createdAt,
+               pp.updated_at AS updatedAt,
+               pp.listed_time AS listedTime,
+               pp.terminated_time AS terminatedTime,
+               pp.id AS summaryProductId,
+               perf_summary.performance_date AS summaryLatestDate,
+               perf_summary.nav AS summaryLatestNav,
+               ROUND(perf_summary.nav / NULLIF((SELECT past.nav FROM product_performance past
+                  WHERE past.product_id=pp.id AND past.performance_date &lt;= DATE_SUB(perf_summary.performance_date, INTERVAL 365 DAY)
+                  ORDER BY past.performance_date DESC, past.id DESC LIMIT 1), 0) - 1, 6) AS summaryReturn1y,
+               perf_summary.cumulative_return AS summaryReturnSinceInception,
+               -ABS(risk_summary.max_drawdown) AS summaryMaxDrawdown,
+               risk_summary.annual_volatility AS summaryVolatility,
+               risk_summary.sharpe_ratio AS summarySharpeRatio
+        FROM portfolio_product pp
+        LEFT JOIN strategy s ON pp.strategy_id = s.id
+        <include refid="latestPerformanceJoin"/>
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (INSTR(LOWER(pp.product_code), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(pp.product_name), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(s.strategy_name), LOWER(TRIM(#{query.keyword}))) > 0)
+            </if>
+            <if test="!query.includeTestData">
+                AND pp.product_code NOT LIKE 'E2E\_%'
+                AND pp.product_code NOT LIKE 'DEMO\_%'
+                AND pp.product_code NOT LIKE 'TEST\_%'
+                AND pp.product_name NOT LIKE 'E2E\_%'
+                AND pp.product_name NOT LIKE 'DEMO\_%'
+                AND pp.product_name NOT LIKE 'TEST\_%'
+                AND LOWER(pp.product_code) NOT LIKE '%demo%'
+                AND LOWER(pp.product_code) NOT LIKE '%test%'
+                AND LOWER(pp.product_name) NOT LIKE '%demo%'
+                AND LOWER(pp.product_name) NOT LIKE '%test%'
+                AND LOWER(pp.product_name) NOT LIKE '%playwright%'
+                AND LOWER(pp.product_name) NOT LIKE '%portfolio product%'
+                AND LOWER(pp.product_name) NOT LIKE '%smoke test%'
+                AND LOWER(pp.product_name) NOT LIKE '%random%'
+                AND pp.product_code NOT REGEXP '^RA20260611[0-9A-Z]+$'
+                AND LOWER(pp.product_name) NOT REGEXP 'playwright|portfolio product|smoke test'
+                AND pp.product_name NOT REGEXP '组合[[:space:]]*[A-Z0-9]{5,}$'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%demo%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%test%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%playwright%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%portfolio product%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%smoke test product%'
+                AND LOWER(COALESCE(pp.description, '')) NOT LIKE '%random%'
+            </if>
+            <if test="query.productCode != null and query.productCode != ''">
+                AND INSTR(LOWER(pp.product_code), LOWER(TRIM(#{query.productCode}))) > 0
+            </if>
+            <if test="query.productName != null and query.productName != ''">
+                AND INSTR(LOWER(pp.product_name), LOWER(TRIM(#{query.productName}))) > 0
+            </if>
+            <if test="query.strategyId != null">
+                AND pp.strategy_id = #{query.strategyId}
+            </if>
+            <if test="query.riskLevel != null and query.riskLevel != ''">
+                AND pp.risk_level = #{query.riskLevel}
+            </if>
+            <if test="(query.riskLevel == null or query.riskLevel == '') and query.riskLevels != null and query.riskLevels.size() > 0">
+                AND pp.risk_level IN
+                <foreach collection="query.riskLevels" item="riskLevel" open="(" separator="," close=")">
+                    #{riskLevel}
+                </foreach>
+            </if>
+            <if test="query.productType != null and query.productType != ''">
+                AND pp.product_type = #{query.productType}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND pp.status = #{query.status}
+            </if>
+        </where>
+        ORDER BY CASE WHEN pp.product_code REGEXP '^RA20260(0[1-9]|10)$' THEN 0 ELSE 1 END,
+                 pp.product_code ASC,
+                 pp.id DESC
+    </select>
+
+    <select id="selectProductDetail" resultMap="portfolioProductResponseMap">
+        SELECT pp.id AS productId,
+               pp.product_code AS productCode,
+               pp.product_name AS productName,
+               pp.strategy_id AS strategyId,
+               s.strategy_name AS strategyName,
+               pp.strategy_version AS strategyVersion,
+               pp.risk_level AS riskLevel,
+               pp.target_return AS targetReturn,
+               pp.investment_horizon AS investmentHorizon,
+               pp.min_holding_days AS minHoldingDays,
+               pp.suitable_customer AS suitableCustomer,
+               pp.product_tags AS productTags,
+               pp.product_summary AS productSummary,
+               pp.invest_period AS investPeriod,
+               pp.product_type AS productType,
+               pp.description AS description,
+               pp.status AS productStatus,
+               pp.version AS productVersion,
+               pp.current_scale AS currentScale,
+               pp.scale_limit AS scaleLimit,
+               pp.creator_name AS creatorName,
+               pp.created_at AS createdAt,
+               pp.updated_at AS updatedAt,
+               pp.listed_time AS listedTime,
+               pp.terminated_time AS terminatedTime,
+               pp.id AS summaryProductId,
+               perf_summary.performance_date AS summaryLatestDate,
+               perf_summary.nav AS summaryLatestNav,
+               ROUND(perf_summary.nav / NULLIF((SELECT past.nav FROM product_performance past
+                  WHERE past.product_id=pp.id AND past.performance_date &lt;= DATE_SUB(perf_summary.performance_date, INTERVAL 365 DAY)
+                  ORDER BY past.performance_date DESC, past.id DESC LIMIT 1), 0) - 1, 6) AS summaryReturn1y,
+               perf_summary.cumulative_return AS summaryReturnSinceInception,
+               -ABS(risk_summary.max_drawdown) AS summaryMaxDrawdown,
+               risk_summary.annual_volatility AS summaryVolatility,
+               risk_summary.sharpe_ratio AS summarySharpeRatio
+        FROM portfolio_product pp
+        LEFT JOIN strategy s ON pp.strategy_id = s.id
+        <include refid="latestPerformanceJoin"/>
+        WHERE pp.id = #{productId}
+    </select>
+
+    <select id="selectAvailableStrategies" resultType="com.example.advisor.portfolio.dto.AvailableStrategyResponse">
+        SELECT s.id AS strategyId,
+               s.strategy_code AS strategyCode,
+               s.strategy_name AS strategyName,
+               s.strategy_type AS strategyType,
+               s.risk_level AS riskLevel,
+               s.investment_horizon AS investmentHorizon,
+               s.target_return AS targetReturn,
+               s.version AS version,
+               (SELECT COUNT(*) FROM strategy_holding sh WHERE sh.strategy_id = s.id) AS fundCount,
+               (SELECT COUNT(*) FROM strategy_asset_allocation saa WHERE saa.strategy_id = s.id) AS assetAllocationCount
+        FROM strategy s
+        WHERE s.status = 'ACTIVE'
+          AND s.risk_level IS NOT NULL
+          AND (SELECT COUNT(*) FROM strategy_holding sh WHERE sh.strategy_id = s.id) > 0
+          AND (SELECT ROUND(COALESCE(SUM(sh.target_weight), 0), 6) FROM strategy_holding sh WHERE sh.strategy_id = s.id) = 1.000000
+          AND (SELECT COUNT(*) FROM strategy_asset_allocation saa WHERE saa.strategy_id = s.id) >= 2
+          AND (SELECT ROUND(COALESCE(SUM(saa.target_ratio), 0), 6) FROM strategy_asset_allocation saa WHERE saa.strategy_id = s.id) = 1.000000
+        GROUP BY s.id, s.strategy_code, s.strategy_name, s.strategy_type, s.risk_level,
+                 s.investment_horizon, s.target_return, s.version
+        ORDER BY s.strategy_code ASC, s.id ASC
+    </select>
+
+</mapper>

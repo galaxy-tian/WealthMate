@@ -1,0 +1,138 @@
+/* 登录页独立的明亮主题，避免受三个应用的全局样式和深色偏好影响。 */
+body:has(.zh-access) { min-width: 0; }
+.zh-access {
+  --u: clamp(.72px, min(.0651042vw, .108vh), 1.12px);
+  --zh-copy: #445572;
+  --zh-ink: #0a2046;
+  --zh-field: max(48px, calc(66 * var(--u)));
+  --zh-space: max(18px, calc(29 * var(--u)));
+  --zh-body: clamp(15px, calc(17 * var(--u)), 18px);
+  --zh-small: clamp(12px, calc(14 * var(--u)), 15px);
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  color-scheme: light;
+  font: 400 var(--zh-body)/1.5 var(--zh-font);
+  color: var(--zh-ink);
+  background: radial-gradient(ellipse at 48% 22%, #f9fbff, transparent 55%),
+    radial-gradient(ellipse at 18% 63%, #dae7fe, transparent 53%),
+    linear-gradient(135deg, #eef6ff, #eaf3ff 63%, #f4f8ff);
+}
+.zh-access *, .zh-access *::before, .zh-access *::after { box-sizing: border-box; }
+.zh-access :where(h1,h2,p,button) { margin: 0; }
+.zh-access button, .zh-access select, .zh-access input { font: inherit; color: inherit; }
+.zh-access button { border: 0; background: none; padding: 0; cursor: pointer; }
+.zh-access button:disabled { opacity: .65; cursor: progress; }
+.zh-access button:focus-visible, .zh-access input[type=checkbox]:focus-visible { outline: 3px solid #5088ef; outline-offset: 3px; }
+.zh-access svg { height: 1.25em; width: 1.25em; flex: none; }
+.zh-frame {
+  width: min(100%, 1720px);
+  display: grid;
+  grid-template-columns: 55.55% 42.35%;
+  padding-block: clamp(10px, calc(13vh - 80px), 38px);
+}
+.zh-intro { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.zh-head { padding-left: 3.8%; }
+.zh-identity { display: flex; align-items: center; gap: calc(14 * var(--u)); }
+.zh-identity img { width: calc(48 * var(--u)); height: auto; }
+.zh-identity strong { color: #0c1a39; font-size: max(18px, calc(22 * var(--u))); letter-spacing: .035em; }
+.zh-identity span { display: block; color: var(--zh-muted); font-size: var(--zh-small); }
+.zh-pitch { padding: calc(63 * var(--u)) 0 0 8.55%; z-index: 1; }
+.zh-pitch h1 { font: 700 calc(45 * var(--u))/1.32 var(--zh-font); letter-spacing: .03em; }
+.zh-pitch h1 span { padding-left: .75em; }
+.zh-pitch p { margin-top: calc(18 * var(--u)); font-size: max(15px, calc(18 * var(--u))); color: var(--zh-copy); }
+.zh-benefits { display: grid; grid-template-columns: repeat(4, 1fr); width: 90%; margin-top: calc(30 * var(--u)); }
+.zh-benefits > div { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(8 * var(--u)); }
+.zh-benefits img { width: calc(40 * var(--u)); }
+.zh-benefits small { grid-column: 2; margin-top: 2px; line-height: 1.7; color: var(--zh-copy); font-size: max(12px, calc(12.5 * var(--u))); }
+.zh-skyline {
+  flex: 1 0 auto;
+  min-height: calc(357 * var(--u));
+  margin: calc(-24 * var(--u)) 0 calc(-5 * var(--u));
+  background: url('./skyline.webp') bottom center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.zh-risk { display: flex; gap: calc(12 * var(--u)); margin: 0 10.7% calc(16 * var(--u)) 7.7%; padding: calc(21 * var(--u)); background: #ffffffc9; border-radius: 13px; }
+.zh-risk img { align-self: flex-start; width: calc(38 * var(--u)); }
+.zh-risk strong { font-size: max(14px, calc(16 * var(--u))); }
+.zh-risk p { margin-top: 4px; color: var(--zh-copy); font-size: var(--zh-small); line-height: 1.65; }
+.zh-access .zh-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(836 * var(--u));
+  border: 1px solid #edf2fb;
+  border-radius: calc(22 * var(--u));
+  background: var(--zh-surface);
+  padding: calc(72 * var(--u)) 10.3% calc(48 * var(--u));
+  box-shadow: 0 10px 36px #365c9e08;
+}
+.zh-access .zh-dense { --zh-space: max(14px, calc(21 * var(--u))); --zh-field: max(44px, calc(59 * var(--u))); }
+.zh-tabs { display: flex; gap: 7%; margin-bottom: calc(44 * var(--u)); }
+.zh-tabs button { position: relative; color: #30405c; font-size: max(21px, calc(25 * var(--u))); font-weight: 600; width: 23%; padding: 0 0 calc(15 * var(--u)); }
+.zh-tabs button[aria-pressed=true] { color: var(--zh-primary); box-shadow: 0 1px #98b6fd; }
+.zh-tabs button[aria-pressed=true]::after { content: ''; position: absolute; bottom: 0; left: 11%; right: 11%; height: 3px; border-radius: 3px 3px 0 0; background: currentColor; }
+.zh-methods { display: flex; width: 87%; padding: 4px; margin-bottom: calc(35 * var(--u)); background: #f8f7fc; border-radius: 10px; }
+.zh-methods button { flex: 1; min-height: max(32px, calc(39 * var(--u))); color: #485367; font-size: max(13px, calc(16 * var(--u))); border-radius: 8px; }
+.zh-methods button[aria-pressed=true] { background: #e9f1ff; color: var(--zh-primary-hover); font-weight: 600; }
+.zh-access .zh-form { display: flex; flex-direction: column; gap: var(--zh-space); margin: 0; padding: 0; }
+.zh-field { display: flex; align-items: center; height: var(--zh-field); padding: 0 3.5%; gap: .8em; border-radius: var(--zh-radius); border: 1px solid #d7dfed; color: #697893; }
+.zh-field:focus-within { box-shadow: 0 0 0 3px #e8f0ff; border-color: var(--zh-primary); }
+.zh-field input, .zh-field select { width: 0; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; outline: none; color: var(--zh-text); background: none; }
+.zh-field input::placeholder { color: #707e96; }
+.zh-field button { display: flex; align-items: center; min-height: 38px; }
+.zh-agree { display: flex; align-items: center; flex-wrap: wrap; font-size: var(--zh-small); color: var(--zh-muted); row-gap: 4px; }
+.zh-agree label { display: inline-flex; align-items: center; gap: .65em; cursor: pointer; }
+.zh-agree input { margin: 0; width: 1.16em; height: 1.16em; accent-color: var(--zh-primary); }
+.zh-agree button { color: var(--zh-primary-hover); }
+.zh-agree button:hover { text-decoration: underline; }
+.zh-error { margin-block: calc(-.32 * var(--zh-space)); font-size: var(--zh-small); color: var(--zh-danger); overflow-wrap: anywhere; }
+.zh-access .zh-submit { width: 100%; min-height: max(46px, calc(61 * var(--u))); background: var(--zh-primary); color: #fff; font-weight: 600; border-radius: 10px; font-size: max(16px, calc(19 * var(--u))); }
+.zh-access .zh-submit:enabled:hover { background: var(--zh-primary-hover); }
+.zh-alternate { margin-top: calc(36 * var(--u)); text-align: center; color: var(--zh-muted); font-size: max(14px, calc(16 * var(--u))); }
+.zh-alternate div { display: flex; align-items: center; gap: 5%; }
+.zh-alternate div::before, .zh-alternate div::after { content: ''; flex: 1; height: 1px; background: var(--zh-line); }
+.zh-alternate button { display: inline-grid; justify-items: center; gap: 8px; margin-top: calc(20 * var(--u)); color: #34425c; }
+.zh-alternate span { display: grid; place-items: center; width: calc(59 * var(--u)); aspect-ratio: 1; border: 1px solid #d9e9e5; border-radius: 50%; }
+.zh-alternate img { width: 58%; }
+.zh-alternate button:hover, .zh-methods button:hover, .zh-tabs button:hover { color: var(--zh-primary-hover); }
+.zh-apply { display: grid; gap: 20px; text-align: center; justify-items: center; padding-block: 32px; }
+.zh-apply svg { width: 48px; height: 48px; color: var(--zh-primary); }
+.zh-apply p { color: var(--zh-muted); line-height: 1.9; margin-bottom: 16px; }
+.zh-notice.el-dialog { border-radius: 16px; padding: 24px; }
+.zh-notice p { line-height: 1.9; margin: 0; color: var(--zh-copy, #445572); }
+@media (max-width: 1140px) {
+  .zh-benefits { width: 98%; }
+  .zh-benefits > div { column-gap: 4px; }
+  .zh-access .zh-card { padding-inline: 7%; }
+  .zh-methods { width: 100%; }
+  .zh-risk { margin-inline: 6%; }
+}
+@media (min-width: 961px) and (max-height: 700px) {
+  .zh-pitch { padding-top: 24px; }
+  .zh-skyline { min-height: 215px; }
+  .zh-access .zh-card { min-height: 580px; }
+}
+@media (max-width: 960px) {
+  .zh-frame { max-width: 580px; grid-template-columns: 100%; padding: 24px 16px; gap: 20px; }
+  .zh-intro { display: contents; }
+  .zh-head { padding: 0 4px; }
+  .zh-pitch, .zh-skyline { display: none; }
+  .zh-risk { order: 3; margin: 0; }
+  .zh-access .zh-card { min-height: 0; padding: 38px 6% 30px; }
+  .zh-tabs { margin-bottom: 24px; gap: 4%; }
+  .zh-tabs button { width: 20%; font-size: 19px; }
+  .zh-methods { margin-bottom: 20px; }
+  .zh-risk p br { display: none; }
+}
+@media (max-width: 415px) {
+  .zh-frame { padding: 16px 12px; gap: 16px; }
+  .zh-access .zh-card { padding-inline: 5%; }
+  .zh-agree label { width: 100%; }
+  .zh-risk { padding: 12px; }
+  .zh-field { gap: 8px; font-size: 14px; }
+}

@@ -1,0 +1,5 @@
+runtime/
+.atomcode/
+source/fund/target/
+source/trade/target/
+*.log

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.factor.mapper.FactorTreeNodeMapper">
+
+    <select id="selectTreeNodeList" resultType="com.example.advisor.factor.dto.FactorTreeNodeResponse">
+        SELECT n.id AS nodeId,
+               n.tree_id AS treeId,
+               n.parent_id AS parentId,
+               n.node_name AS nodeName,
+               n.node_type AS nodeType,
+               n.factor_id AS factorId,
+               f.factor_code AS factorCode,
+               f.factor_name AS factorName,
+               n.sort_no AS sortNo
+        FROM factor_tree_node n
+        LEFT JOIN factor f ON n.factor_id = f.id
+        WHERE n.tree_id = #{treeId}
+        ORDER BY n.sort_no ASC, n.id ASC
+    </select>
+
+</mapper>

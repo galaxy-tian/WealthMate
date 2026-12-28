@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.fund.mapper.FundMapper">
+
+    <select id="selectFundPage" resultType="com.example.advisor.fund.dto.FundListResponse">
+        SELECT f.id AS fundId,
+               f.fund_code AS fundCode,
+               f.fund_name AS fundName,
+               f.fund_type AS fundType,
+               f.risk_level AS riskLevel,
+               fc.company_name AS companyName,
+               f.inception_date AS inceptionDate,
+               f.latest_nav AS latestNav
+        FROM fund f
+        LEFT JOIN fund_company fc ON f.company_id = fc.id
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (INSTR(LOWER(f.fund_code), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(f.fund_name), LOWER(TRIM(#{query.keyword}))) > 0)
+            </if>
+            AND f.fund_code NOT LIKE 'E2E\_%'
+            AND f.fund_code NOT LIKE 'DEMO\_%'
+            AND f.fund_code NOT LIKE 'TEST\_%'
+            AND f.fund_name NOT LIKE 'E2E\_%'
+            AND f.fund_name NOT LIKE 'DEMO\_%'
+            AND f.fund_name NOT LIKE 'TEST\_%'
+            AND LOWER(f.fund_code) NOT LIKE '%demo%'
+            AND LOWER(f.fund_code) NOT LIKE '%test%'
+            AND LOWER(f.fund_name) NOT LIKE '%demo%'
+            AND LOWER(f.fund_name) NOT LIKE '%test%'
+            AND LOWER(f.fund_name) NOT LIKE '%playwright%'
+            AND LOWER(f.fund_name) NOT LIKE '%mock%'
+            AND LOWER(f.fund_name) NOT LIKE '%random%'
+            <if test="query.fundCode != null and query.fundCode != ''">
+                AND INSTR(LOWER(f.fund_code), LOWER(TRIM(#{query.fundCode}))) > 0
+            </if>
+            <if test="query.fundName != null and query.fundName != ''">
+                AND INSTR(LOWER(f.fund_name), LOWER(TRIM(#{query.fundName}))) > 0
+            </if>
+            <if test="query.fundType != null and query.fundType != ''">
+                <!-- 与基金研究统一按连字符前的大类查询，保留细分类和旧编码查询。 -->
+                AND (f.fund_type = TRIM(#{query.fundType})
+                     OR SUBSTRING_INDEX(f.fund_type, '-', 1) =
+                        CASE UPPER(TRIM(#{query.fundType}))
+                            WHEN 'STOCK' THEN '股票型'
+                            WHEN 'EQUITY' THEN '股票型'
+                            WHEN 'MIXED' THEN '混合型'
+                            WHEN 'BOND' THEN '债券型'
+                            WHEN 'INDEX' THEN '指数型'
+                            WHEN 'MONEY' THEN '货币型'
+                            ELSE TRIM(#{query.fundType})
+                        END)
+            </if>
+            <if test="query.riskLevel != null">
+                AND f.risk_level = #{query.riskLevel}
+            </if>
+            <if test="query.tagCodes != null and query.tagCodes.size() &gt; 0">
+                AND f.id IN (
+                    SELECT ftr.fund_id
+                    FROM fund_tag_rel ftr
+                    INNER JOIN fund_tag ft ON ftr.tag_id = ft.id
+                    WHERE ft.tag_code IN
+                    <foreach collection="query.tagCodes" item="tagCode" open="(" separator="," close=")">
+                        #{tagCode}
+                    </foreach>
+                    GROUP BY ftr.fund_id
+                    HAVING COUNT(DISTINCT ft.tag_code) = #{query.tagCodeCount}
+                )
+            </if>
+        </where>
+        ORDER BY CASE WHEN f.fund_code LIKE 'F000%' THEN 0 ELSE 1 END, f.id DESC
+    </select>
+
+    <select id="selectFundProfile" resultType="com.example.advisor.fund.dto.FundProfileResponse">
+        SELECT f.id AS fundId,
+               f.fund_code AS fundCode,
+               f.fund_name AS fundName,
+               f.fund_type AS fundType,
+               f.risk_level AS riskLevel,
+               fc.company_name AS companyName,
+               f.inception_date AS inceptionDate
+        FROM fund f
+        LEFT JOIN fund_company fc ON f.company_id = fc.id
+        WHERE f.id = #{fundId}
+    </select>
+
+</mapper>

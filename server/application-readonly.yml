@@ -1,0 +1,19 @@
+server:
+  address: 127.0.0.1
+  port: 19183
+
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:33628/advisor_unified_v2?characterEncoding=utf8&serverTimezone=Asia/Shanghai&sslMode=REQUIRED
+    username: ${READONLY_USER}
+    password: ${READONLY_PASSWORD}
+    hikari:
+      read-only: true
+  sql:
+    init:
+      mode: never
+  flyway:
+    enabled: false
+
+trade.funding.replay: false
+trade.execution.binddate: true

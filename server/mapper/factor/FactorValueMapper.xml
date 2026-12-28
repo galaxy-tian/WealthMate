@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.factor.mapper.FactorValueMapper">
+
+    <select id="selectFactorValuePage" resultType="com.example.advisor.factor.dto.FactorValueResponse">
+        SELECT fv.id AS factorValueId,
+               fv.factor_id AS factorId,
+               f.factor_code AS factorCode,
+               f.factor_name AS factorName,
+               fv.target_type AS targetType,
+               fv.target_id AS targetId,
+               CASE fv.target_type
+                   WHEN 'FUND' THEN fund.fund_code
+                   WHEN 'COMPANY' THEN company.company_code
+                   WHEN 'MANAGER' THEN manager.manager_code
+                   ELSE CAST(fv.target_id AS CHAR)
+               END AS targetCode,
+               CASE fv.target_type
+                   WHEN 'FUND' THEN fund.fund_name
+                   WHEN 'COMPANY' THEN company.company_name
+                   WHEN 'MANAGER' THEN manager.manager_name
+                   ELSE CAST(fv.target_id AS CHAR)
+               END AS targetName,
+               fv.value_date AS valueDate,
+               fv.factor_value AS factorValue,
+               fv.source_batch AS sourceBatch
+        FROM factor_value fv
+        INNER JOIN factor f ON fv.factor_id = f.id
+        LEFT JOIN fund fund ON fv.target_type = 'FUND' AND fv.target_id = fund.id
+        LEFT JOIN fund_company company ON fv.target_type = 'COMPANY' AND fv.target_id = company.id
+        LEFT JOIN fund_manager manager ON fv.target_type = 'MANAGER' AND fv.target_id = manager.id
+        <where>
+            <if test="query.factorId != null">
+                AND fv.factor_id = #{query.factorId}
+            </if>
+            <if test="query.targetType != null and query.targetType != ''">
+                AND fv.target_type = #{query.targetType}
+            </if>
+            <if test="query.targetId != null">
+                AND fv.target_id = #{query.targetId}
+            </if>
+            <if test="query.startDate != null">
+                AND fv.value_date <![CDATA[ >= ]]> #{query.startDate}
+            </if>
+            <if test="query.endDate != null">
+                AND fv.value_date <![CDATA[ <= ]]> #{query.endDate}
+            </if>
+        </where>
+        ORDER BY fv.value_date DESC, fv.id DESC
+    </select>
+
+</mapper>
