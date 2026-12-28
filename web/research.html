@@ -829,7 +829,6 @@ function csv(name,rows){
  download(name+'.csv',rows.map(r=>r.map(x=>{let s=String(x??'');if(/^[=+@-]/.test(s)&&isNaN(parseFloat(s)))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(',')).join('\r\n'),'text/csv')
 }
 const jump=svg('M5 12h14m-6-6 6 6-6 6'),searchIcon=svg('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6'),userIcon=svg('M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2')
-const menuIcon=svg('M4 7h16M4 12h16M4 17h16'),closeIcon=svg('m5 5 14 14M19 5 5 19')
 const moreLink=(t,a,v)=>btn(t+jump,a,v,'more')
 const ui={esc,btn,tabs,table,select,moreLink,empty,change,pct,stats,request,action,pop}
 const board=createResearchBoard(ui),tracking=createTracking(ui)
@@ -850,18 +849,15 @@ function navHeader(){
  const here=page===5&&![0,1,2,3].includes(backTo)?1:page===5?backTo:page===6?reportBack:page
  const active=page===5?1:here===10?0:here===4?4:here===11?2:here===12?3:[0,1,2,3].includes(here)?1:-1
  const sub=page===5&&![0,1,2,3].includes(backTo)?0:here===0?1:here===3?3:here===1&&[2,3].includes(listTab)?2:0
- drawerActive=active;drawerSub=sub
- if(active!==1)drawerOpen=false
  const items=[['个人中心','prefs',0],['我的研究','poolTab',0],['最近浏览','poolTab',4],['我的社区','mine','mine'],null,['机构服务','go',8],['数据中心','dataHub'],['指标说明','help'],null,['退出登录','logout']]
  return `<header class="wm-header"><div class="wm-top">
- ${active===1?btn(menuIcon,'drawer','','wm-drawer-toggle',`aria-label="打开二级导航" title="二级导航" aria-haspopup="true" aria-expanded="${drawerOpen}" aria-controls="wmDrawerRoot"`):''}
  <button class="wm-brand" data-a="go" data-v="10" aria-label="富伴WealthMate 首页"><img alt="" src="/mark.svg">富伴WealthMate</button>
  ${headerItems(labels,active,'mainNav','一级导航')}
  <div class="wm-actions">
  ${btn(searchIcon,'findGlobal','','wm-icon','aria-label="全局搜索" title="全局搜索  /" aria-keyshortcuts="/ Control+k Meta+k"')}
  ${signedIn?btn(userIcon,'menu','','wm-icon','aria-label="个人菜单" title="个人菜单" aria-haspopup="true" aria-expanded="false"'):btn(userIcon,'signin','','wm-icon','aria-label="登录或注册" title="登录或注册"')}
  ${signedIn?`<div class="menu" hidden><div class="ident">${profileName()} · 研究分析</div><hr>${items.map(t=>t?btn(...t):'<hr>').join('')}</div>`:''}</div></div>`+
- '</header>'
+ (active===1?`<div class="wm-secondary">${headerItems(['基金筛选','组合分析','公司与经理','我的研究'],sub,'fundNav','二级导航')}</div>`:'')+'</header>'
 }
 let searchMode=0,hitIndex=-1
 const searchTypes=['全部','基金','因子','指数','公司','经理','讨论']
@@ -910,18 +906,13 @@ function navigateHits(e){
  rows.forEach((r,i)=>r.classList.toggle('focused',i===hitIndex))
  rows[hitIndex].scrollIntoView({block:'nearest'})
 }
-let drawerOpen=false,drawerActive=0,drawerSub=0
-function drawerHtml(){
- if(drawerActive!==1||!drawerOpen)return ''
- return `<div class="wm-drawer" id="wmDrawerRoot" role="dialog" aria-modal="true" aria-label="二级导航"><div class="wm-drawer-overlay" data-a="drawerClose"></div><div class="wm-drawer-panel"><div class="wm-drawer-head"><span class="wm-drawer-brand"><img alt="" src="/mark.svg">富伴WealthMate</span>${btn(closeIcon,'drawerClose','','wm-drawer-close','aria-label="关闭二级导航" title="关闭"')}</div><nav class="wm-drawer-nav" aria-label="基金研究二级导航">${[['基金筛选',0],['组合分析',1],['公司与经理',2],['我的研究',3]].map(([name,v])=>btn(name,'fundNav',v,drawerSub===v?'is-current':'',drawerSub===v?'aria-current="page"':'')).join('')}</nav></div></div>`
-}
 function render(top=false){
  close();plots.length=0;persist()
  const content=(!book.length && [0,1,2,5].includes(page))
    ?empty('当前无满足 252 个共同观测日的基金，研究记录与社区仍可查看。')
    :[overview,screen,compare,researchPool,community,detail,report,null,institution,null,home,null,tracking.page][page]()
  root.className=db.ui.density==='紧凑'?'compact':''
- root.innerHTML=navHeader()+`<main data-page="${page}">${warnings.length?hint(esc(warnings.join("　·　"))+"，请刷新重试。"):""}${content}</main>${drawerHtml()}<dialog aria-labelledby="modal-title"></dialog><div class="notice" id="notice" role="status" hidden></div>`
+ root.innerHTML=navHeader()+`<main data-page="${page}">${warnings.length?hint(esc(warnings.join("　·　"))+"，请刷新重试。"):""}${content}</main><dialog aria-labelledby="modal-title"></dialog><div class="notice" id="notice" role="status" hidden></div>`
  document.title=(page===1&&listTab>=2?'公司与经理':page===4?'研究社区':menuLabels[page])+' · 富伴WealthMate'
  drawPlots()
  tracking.mount()
@@ -1601,8 +1592,6 @@ function oldComparison(item){
 function handle(a,v=''){
  const i=Number(v),dialog=$('dialog'),cur=currentSaved()
  switch(a){
- case 'drawer':drawerOpen=true;return render()
- case 'drawerClose':drawerOpen=false;return render()
  case 'typeHits':searchMode=i;searchHits();$('#lookupAll').focus();return
  case 'marketRange':marketRange=i;return render()
  case 'homeTab':homeTab=i;return render()
@@ -1841,7 +1830,6 @@ root.addEventListener('change',({target:t})=>{
  
 })
 root.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&drawerOpen){drawerOpen=false;return render()}
  if(e.key==='Escape'&&$('.menu')){$('.menu').hidden=true;$('[data-a=menu]').setAttribute('aria-expanded','false')}
  if(e.isComposing)return
  const id=e.target.id
