@@ -19,7 +19,7 @@ async function workspace(role = 'RESEARCHER') {
     ]
   })
   await router.push('/workspace/' + (role || 'RESEARCHER').toLowerCase() + '/factor-overview')
-  wrapper = mount(WorkspacePage, { global: { plugins: [router], stubs: { ChatSidebar: true } } })
+  wrapper = mount(WorkspacePage, { global: { plugins: [router], stubs: { AiAssistantSidebar: true, AiFab: true } } })
   await flushPromises()
 }
 

@@ -32,7 +32,7 @@
                 <el-dropdown-item divided @click="visit('/research.html#institution')">机构服务</el-dropdown-item>
                 <el-dropdown-item @click="openDashboard">数据中心</el-dropdown-item>
                 <el-dropdown-item @click="visit('/research.html#help')">指标说明</el-dropdown-item>
-                <el-dropdown-item @click="chatVisible = true">智能助手</el-dropdown-item>
+                <el-dropdown-item @click="aiVisible = true">智能助手</el-dropdown-item>
                 <el-dropdown-item divided @click="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -51,14 +51,16 @@
     <main class="workspace-main">
       <router-view />
     </main>
-    <ChatSidebar :visible="chatVisible" @close="chatVisible = false" />
+    <AiAssistantSidebar :visible="aiVisible" @close="aiVisible = false" />
+    <AiFab :visible="aiVisible" :side="aiSide" @open="aiVisible = true" @side="aiSide = $event" />
   </div>
 </template>
 
 <script setup>
 import { ref, watchPostEffect, reactive, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ChatSidebar from '../components/ChatSidebar.vue'
+import AiAssistantSidebar from '../components/AiAssistantSidebar.vue'
+import AiFab from '../components/AiFab.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -89,7 +91,8 @@ onMounted(() => {
   window.addEventListener('focus', refreshAccount)
 })
 onUnmounted(() => window.removeEventListener('focus', refreshAccount))
-const chatVisible = ref(false)
+const aiVisible = ref(false)
+const aiSide = ref('right')
 const secondary = ref(null)
 const rolePath = session?.account.userType.toLowerCase()
 const canManage = ['RESEARCHER', 'SYSTEM_ADMIN'].includes(session?.account.userType)
