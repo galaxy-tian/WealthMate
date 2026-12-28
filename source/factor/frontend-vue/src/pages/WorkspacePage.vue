@@ -2,6 +2,11 @@
   <div v-if="session" class="workspace-shell">
     <header class="wm-header">
       <div class="wm-top">
+        <button v-if="navItems.length" type="button" class="wm-drawer-toggle" aria-label="打开二级导航" title="二级导航"
+                aria-haspopup="true" :aria-expanded="String(drawerOpen)" aria-controls="wmDrawerRoot"
+                @click="drawerOpen = true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
         <a class="wm-brand" href="/research.html"><img :src="'/mark.svg'" alt="">富伴WealthMate</a>
         <nav class="wm-primary" aria-label="一级导航">
           <a href="/research.html">首页</a>
@@ -39,31 +44,34 @@
           </el-dropdown>
         </div>
       </div>
+      <div v-if="drawerOpen" class="wm-drawer" id="wmDrawerRoot" role="dialog" aria-modal="true" aria-label="二级导航">
+        <div class="wm-drawer-overlay" @click="drawerOpen = false"></div>
+        <div class="wm-drawer-panel">
+          <div class="wm-drawer-head">
+            <span class="wm-drawer-brand"><img :src="'/mark.svg'" alt="">富伴WealthMate</span>
+            <button type="button" class="wm-drawer-close" aria-label="关闭二级导航" title="关闭" @click="drawerOpen = false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+          </div>
+          <nav class="wm-drawer-nav" aria-label="因子管理二级导航">
+            <RouterLink v-for="item in navItems" :key="item.key" :to="item.path"
+                         :aria-current="route.path.replace(/\/$/, '') === item.path ? 'page' : undefined"
+                         :class="{ 'is-current': route.path.replace(/\/$/, '') === item.path }"
+                         @click="drawerOpen = false">{{ item.label }}</RouterLink>
+          </nav>
+        </div>
+      </div>
     </header>
 
-    <div class="wm-body">
-      <aside v-if="navItems.length" class="wm-side" :hidden="sideHidden" aria-label="因子管理二级导航">
-        <nav v-if="!sideHidden" class="wm-side-nav">
-          <RouterLink v-for="item in navItems" :key="item.key" :to="item.path"
-                     :aria-current="route.path.replace(/\/$/, '') === item.path ? 'page' : undefined"
-                     :class="{ 'is-current': route.path.replace(/\/$/, '') === item.path }">{{ item.label }}
-          </RouterLink>
-        </nav>
-        <button type="button" class="wm-side-toggle" :aria-label="sideHidden ? '显示菜单' : '隐藏菜单'"
-                :title="sideHidden ? '显示菜单' : '隐藏菜单'" @click="sideHidden = !sideHidden">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><template v-if="!sideHidden"><span>隐藏菜单</span></template>
-        </button>
-      </aside>
-      <main class="wm-main" :class="{ 'workspace-main': !navItems.length }">
-        <router-view />
-      </main>
-    </div>
+    <main class="workspace-main">
+      <router-view />
+    </main>
     <ChatSidebar :visible="chatVisible" @close="chatVisible = false" />
   </div>
 </template>
 
 <script setup>
-import { ref, watchPostEffect, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, watch, watchPostEffect, reactive, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChatSidebar from '../components/ChatSidebar.vue'
 
@@ -97,7 +105,7 @@ onMounted(() => {
 })
 onUnmounted(() => window.removeEventListener('focus', refreshAccount))
 const chatVisible = ref(false)
-const sideHidden = ref(false)
+const drawerOpen = ref(false)
 const rolePath = session?.account.userType.toLowerCase()
 const canManage = ['RESEARCHER', 'SYSTEM_ADMIN'].includes(session?.account.userType)
 
@@ -117,6 +125,9 @@ watchPostEffect(() => {
   const active = navItems.find(item => route.path.replace(/\/$/, '') === item.path)
   document.title = `${active?.label || '因子管理'} · 富伴WealthMate`
 })
+
+// 路由切换后自动收起侧边栏。
+watch(() => route.path, () => { drawerOpen.value = false })
 
 function visit(path) { location.assign(path) }
 function openDashboard() {
