@@ -336,11 +336,11 @@ function renderCharts(list, corr) {
   for (const [el, key, factors] of [[chartIcTimeline.value, 'ic', list.slice(0,5)], [chartLayerNav.value, 'nav', list]]) {
     initChart(el)?.setOption({
       tooltip: {trigger:'axis', confine: true, borderRadius: 0}, legend: {type:'scroll'}, grid:{left:4,right:12,top:40,bottom:12,containLabel:true},
-      color: ['#5533b4', '#008168', '#c77b19', '#4885bc', '#ce3338', '#9268be', '#3a555a', '#b85b70'],
+      color: ['#6d28d9', '#059669', '#d97706', '#2563eb', '#dc2626', '#c026d3', '#0891b2', '#65a30d'],
       xAxis:{type:'category',data:dates}, yAxis:{type:'value',scale:true},
       series:factors.map(f => {
         const data = new Map((f.series || []).map(p => [p.date,p[key]]))
-        return {name:f.name,type:'line',showSymbol:false,data:dates.map(d => data.get(d) ?? null)}
+        return {name:f.name,type:'line',showSymbol:false,lineStyle:{width:2.5},data:dates.map(d => data.get(d) ?? null)}
       })
     })
   }
