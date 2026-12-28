@@ -23,10 +23,10 @@
           :data="filteredTree"
           node-key="id"
           :props="treeProps"
-          default-expand-all
+          :default-expanded-keys="expandedKeys"
           highlight-current
           :expand-on-click-node="false"
-          @node-click="chooseFactor"
+          @node-click="onNodeClick"
         >
           <template #default="{ data }">
             <span class="tree-node-label" :title="data.name" :class="{ active: query.factorId === data.id }">{{ data.name }}</span>
@@ -185,6 +185,7 @@ async function loadMeta() {
     { id: 'derived-root', name: '衍生因子库', children: derivedChildren },
     { id: 'style-root', name: '风格因子库', children: (styleFactors || []).map(item => ({ id: item.id, name: item.name })) }
   ]
+  expandedKeys.value = []
 
   if (!query.fundCode && funds.value.length) query.fundCode = funds.value.find(f=>f.fundCode==='000001')?.fundCode || funds.value[0].fundCode
   // When entering from global search, prefer the stable code; the style API only returns a name.
@@ -253,6 +254,31 @@ async function handleSearch() {
     ElMessage.error(err.response?.data?.message || '因子数据加载失败')
   } finally {
     if (ticket === lastSearch) loading.value = false
+  }
+}
+
+// 分类节点无因子数值，点击只展开/收起；叶子因子才发起查询。
+const expandedKeys = ref([])
+function collectBranchKeys(nodes, acc = []) {
+  for (const node of nodes || []) {
+    if ((node.children || []).length) acc.push(node.id)
+    collectBranchKeys(node.children, acc)
+  }
+  return acc
+}
+function onNodeClick(node) {
+  if (factorOptions.value.some(item => item.id === node?.id)) return chooseFactor(node)
+  const tree = treeRef.value
+  if (!tree || !node?.children?.length) return
+  const index = expandedKeys.value.indexOf(node.id)
+  const treeNode = tree.getNode(node.id)
+  if (!treeNode) return
+  if (index >= 0) {
+    expandedKeys.value.splice(index, 1)
+    treeNode.expanded = false
+  } else {
+    expandedKeys.value.push(node.id)
+    treeNode.expanded = true
   }
 }
 
