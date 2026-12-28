@@ -2,7 +2,7 @@
   <aside v-if="visible" class="ai-side" aria-label="AI 问答">
     <div class="ai-side-head">
       <span class="ai-side-title">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5z" fill="currentColor" stroke="none"/></svg>
+        <svg class="ai-title-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c.7 4.2 3.1 6.6 8 8-4.9 1.4-7.3 3.8-8 8-.7-4.2-3.1-6.6-8-8 4.9-1.4 7.3-3.8 8-8z" fill="currentColor"/></svg>
         AI 问答
       </span>
       <button type="button" class="ai-side-close" aria-label="关闭 AI 问答" title="关闭" @click="$emit('close')">
@@ -13,7 +13,8 @@
     <!-- 初始页：我的AI图标 + 快捷问题 -->
     <div v-if="!messages.length" class="ai-side-start">
       <div class="ai-avatar" aria-hidden="true">
-        <svg viewBox="0 0 48 48"><defs><linearGradient id="aiAvatarGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a52d6"/><stop offset=".55" stop-color="#5534b0"/><stop offset="1" stop-color="#3c2482"/></linearGradient></defs><circle cx="24" cy="24" r="22" fill="url(#aiAvatarGrad)"/><circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5"/><path d="M24 12.5c.9 5.9 3.6 8.6 9.5 9.5-5.9.9-8.6 3.6-9.5 9.5-.9-5.9-3.6-8.6-9.5-9.5 5.9-.9 8.6-3.6 9.5-9.5z" fill="#fff"/><path d="M33.5 30.5c.45 2.95 1.8 4.3 4.75 4.75-2.95.45-4.3 1.8-4.75 4.75-.45-2.95-1.8-4.3-4.75-4.75 2.95-.45 4.3-1.8 4.75-4.75z" fill="#fff" opacity=".85"/></svg>
+        <span class="ai-avatar-ring"></span>
+        <svg viewBox="0 0 72 72"><defs><linearGradient id="aiAvatarGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a63e0"/><stop offset=".52" stop-color="#5534b0"/><stop offset="1" stop-color="#2e1b69"/></linearGradient><radialGradient id="aiAvatarGloss" cx=".32" cy=".28" r=".5"><stop offset="0" stop-color="rgba(255,255,255,.5)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><circle cx="36" cy="36" r="34" fill="url(#aiAvatarGrad)"/><circle cx="36" cy="36" r="34" fill="url(#aiAvatarGloss)"/><circle cx="36" cy="36" r="34" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/><path d="M36 20c1 6.3 4.65 9.9 12 12-7.35 2.1-11 5.7-12 12-1-6.3-4.65-9.9-12-12 7.35-2.1 11-5.7 12-12z" fill="#fff" style="filter:drop-shadow(0 0 5px rgba(255,255,255,.7))"/></svg>
       </div>
       <p class="ai-start-title">我的 AI</p>
       <p class="ai-start-hint">基金与因子研究助手，点下方快捷问题或直接输入</p>
@@ -142,7 +143,8 @@ watch(() => messages.value.length, () => {
   font-size: 15px;
   font-weight: 600;
 }
-.ai-side-title svg { width: 20px; height: 20px; fill: none; stroke: var(--wm-purple, #5534b0); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.ai-side-title svg { width: 20px; height: 20px }
+.ai-title-star { fill: var(--wm-purple, #5534b0); filter: drop-shadow(0 0 4px rgba(85, 52, 176, .45)) }
 .ai-side-close {
   display: grid;
   place-items: center;
@@ -170,8 +172,19 @@ watch(() => messages.value.length, () => {
   overflow-y: auto;
   text-align: center;
 }
-.ai-avatar { width: 72px; height: 72px; color: var(--wm-purple, #5534b0); filter: drop-shadow(0 6px 16px rgba(85, 52, 176, .32)) }
+.ai-avatar { position: relative; width: 72px; height: 72px; color: var(--wm-purple, #5534b0); filter: drop-shadow(0 8px 20px rgba(85, 52, 176, .38)) }
 .ai-avatar svg { width: 100%; height: 100%; display: block }
+.ai-avatar-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: rgba(122, 82, 214, .55);
+  border-right-color: rgba(214, 195, 255, .3);
+  pointer-events: none;
+  animation: avatar-spin 7s linear infinite;
+}
+@keyframes avatar-spin { to { transform: rotate(360deg) } }
 .ai-start-title { margin: 0; color: var(--wm-ink, #182135); font-size: 17px; font-weight: 700 }
 .ai-start-hint { margin: 0; color: var(--wm-sub, #657087); font-size: 13px; line-height: 1.7 }
 .ai-quick { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 12px }
