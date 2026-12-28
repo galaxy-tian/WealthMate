@@ -185,7 +185,7 @@ async function loadMeta() {
     { id: 'derived-root', name: '衍生因子库', children: derivedChildren },
     { id: 'style-root', name: '风格因子库', children: (styleFactors || []).map(item => ({ id: item.id, name: item.name })) }
   ]
-  expandedKeys.value = []
+  expandedKeys.value = collectBranchKeys(treeData.value)
 
   if (!query.fundCode && funds.value.length) query.fundCode = funds.value.find(f=>f.fundCode==='000001')?.fundCode || funds.value[0].fundCode
   // When entering from global search, prefer the stable code; the style API only returns a name.
