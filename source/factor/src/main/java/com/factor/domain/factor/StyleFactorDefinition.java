@@ -8,6 +8,7 @@ public record StyleFactorDefinition(
         String createdBy,
         LocalDateTime createdAt,
         String description,
-        boolean enabled
+        boolean enabled,
+        String categoryId
 ) {
 }

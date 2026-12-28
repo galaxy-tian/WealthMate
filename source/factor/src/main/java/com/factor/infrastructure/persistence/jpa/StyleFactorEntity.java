@@ -27,6 +27,9 @@ public class StyleFactorEntity {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Column(name = "factor_category", length = 64)
+    private String categoryId;
+
     public StyleFactorEntity() {}
 
     public String getId() { return id; }
@@ -41,4 +44,6 @@ public class StyleFactorEntity {
     public void setDescription(String description) { this.description = description; }
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public String getCategoryId() { return categoryId; }
+    public void setCategoryId(String categoryId) { this.categoryId = categoryId; }
 }

@@ -52,9 +52,9 @@ class FactorControllerTest {
         mockBaseFactor = new BaseFactor("f1", "ROE", "净资产收益率", "c1", "wind", "净资产收益率",
                 "15.5", "%", null, true, true, null);
         mockDerivativeFactor = new DerivativeFactor("d1", "derived_roe", "衍生ROE", "admin",
-                LocalDateTime.now(), "公式: ROE * 1.2", "ROE * 1.2", true);
+                LocalDateTime.now(), "公式: ROE * 1.2", "ROE * 1.2", true, "cat-5");
         mockStyleFactor = new StyleFactorDefinition("s1", "成长风格", "admin", LocalDateTime.now(),
-                "成长风格因子", true);
+                "成长风格因子", true, "cat-5");
         mockFundInfo = new FundInfo("000001", "华夏成长", "华夏基金", "股票型", LocalDate.now(), "Y", "主动", "权益");
     }
 

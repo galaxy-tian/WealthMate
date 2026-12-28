@@ -211,21 +211,22 @@ async function loadMeta() {
     ...(styleFactors || []).map(item => ({ id: item.id, code: item.code, name: item.name, type: 'style' }))
   ]
 
-  // 构建因子树：分类下挂载对应的基础因子
-  function attachBaseFactors(catNodes) {
+  // 构建因子树：每个分类下挂载属于该分类的基础、衍生与风格因子
+  function attachFactors(catNodes) {
     return (catNodes || []).map(cat => {
-      const kids = attachBaseFactors(cat.children)
-      // 查找属于该分类的基础因子
-      const factors = (baseFactors || [])
-        .filter(f => f.categoryId === cat.id)
-        .map(f => ({ id: f.id, name: f.name }))
+      const kids = attachFactors(cat.children)
+      const factors = [
+        ...(baseFactors || []).filter(f => f.categoryId === cat.id),
+        ...(derivedFactors || []).filter(f => f.categoryId === cat.id),
+        ...(styleFactors || []).filter(f => f.categoryId === cat.id)
+      ].map(f => ({ id: f.id, name: f.name }))
       const children = [...kids, ...factors]
       return { ...cat, children }
     })
   }
 
   treeData.value = [
-    { id: 'base-root', name: '基础因子库', children: attachBaseFactors(categories || []) },
+    { id: 'base-root', name: '基础因子库', children: attachFactors(categories || []) },
     { id: 'derived-root', name: '衍生因子库', children: (derivedFactors || []).map(item => ({ id: item.id, name: item.name })) },
     { id: 'style-root', name: '风格因子库', children: (styleFactors || []).map(item => ({ id: item.id, name: item.name })) }
   ]

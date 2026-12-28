@@ -175,3 +175,89 @@
   .wm-header nav { column-gap:12px; }
   .wm-header nav > :is(a,button) { font-size:13px }
 }
+
+/* 二级导航侧边栏：触发图标 + 左侧滑出面板 + 遮罩（基金研究、因子管理共用） */
+.wm-drawer-toggle {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:36px;
+  height:36px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:var(--wm-ink);
+  cursor:pointer;
+}
+.wm-drawer-toggle svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
+.wm-drawer-toggle:hover,
+.wm-drawer-toggle[aria-expanded="true"] { color:var(--wm-purple) }
+.wm-drawer-toggle:focus-visible { outline:2px solid var(--wm-purple); outline-offset:-2px }
+.wm-drawer[hidden] { display:none }
+.wm-drawer { position:fixed; inset:0; z-index:60 }
+.wm-drawer-overlay { position:absolute; inset:0; background:rgba(23,18,40,.45); animation:wm-drawer-fade .18s ease }
+.wm-drawer-panel {
+  position:absolute;
+  top:0;
+  left:0;
+  display:flex;
+  flex-direction:column;
+  width:min(320px,86vw);
+  height:100%;
+  background:#fff;
+  box-shadow:4px 0 24px rgba(20,25,55,.14);
+  animation:wm-drawer-slide .2s ease;
+}
+.wm-drawer-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex:none;
+  padding:14px 16px;
+  border-bottom:1px solid var(--wm-line);
+}
+.wm-drawer-brand { display:inline-flex; align-items:center; gap:8px; color:var(--wm-ink); font:700 18px/1.2 Arial,"Microsoft YaHei",sans-serif; letter-spacing:-.4px }
+.wm-drawer-brand img { width:28px; height:28px; display:block }
+.wm-drawer-close {
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:var(--wm-sub,#657087);
+  cursor:pointer;
+}
+.wm-drawer-close svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
+.wm-drawer-close:hover { color:var(--wm-purple); background:var(--wm-faint,#f6f7fb) }
+.wm-drawer-close:focus-visible { outline:2px solid var(--wm-purple); outline-offset:-2px }
+.wm-drawer-nav { display:flex; flex-direction:column; padding:8px 0; overflow-y:auto }
+.wm-drawer-nav > :is(a,button) {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 20px;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:var(--wm-ink);
+  font:inherit;
+  font-size:15px;
+  line-height:20px;
+  text-align:left;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.wm-drawer-nav > :is(a,button):hover { background:var(--wm-faint,#f6f7fb); color:var(--wm-purple) }
+.wm-drawer-nav > :is(.is-current,[aria-current="page"]) { color:var(--wm-purple); font-weight:650; box-shadow:inset 3px 0 var(--wm-purple) }
+.wm-drawer-nav > :is(a,button):focus-visible { outline:2px solid var(--wm-purple); outline-offset:-2px }
+@keyframes wm-drawer-slide { from { transform:translateX(-100%) } to { transform:translateX(0) } }
+@keyframes wm-drawer-fade { from { opacity:0 } to { opacity:1 } }
+@media (prefers-reduced-motion: reduce) {
+  .wm-drawer-panel, .wm-drawer-overlay { animation:none }
+}

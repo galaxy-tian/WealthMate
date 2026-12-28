@@ -44,7 +44,7 @@ class JpaDerivativeFactorRepositoryTest {
         mockEntity.setEnabled(true);
 
         mockDomain = new DerivativeFactor("d1", "derived_roe", "衍生ROE", "admin",
-                now, "公式: ROE * 1.2", "ROE * 1.2", true);
+                now, "公式: ROE * 1.2", "ROE * 1.2", true, "cat-5");
     }
 
     // ==================== findAll 测试 ====================
@@ -98,7 +98,7 @@ class JpaDerivativeFactorRepositoryTest {
     void save_shouldCreateNew_whenIdIsNull() {
         LocalDateTime now = LocalDateTime.now();
         DerivativeFactor newFactor = new DerivativeFactor(null, "new_code", "新衍生因子",
-                "admin", now, "描述", "formula", true);
+                "admin", now, "描述", "formula", true, "cat-5");
 
         when(derivativeFactorJpaRepository.save(any(DerivativeFactorEntity.class)))
                 .thenReturn(mockEntity);

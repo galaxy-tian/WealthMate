@@ -40,7 +40,7 @@ public class JpaDerivativeFactorRepository implements DerivativeFactorRepository
 
     private DerivativeFactor toDomain(DerivativeFactorEntity e) {
         return new DerivativeFactor(e.getId(), e.getCode(), e.getName(),
-                e.getCreatedBy(), e.getCreatedAt(), e.getDescription(), e.getFormula(), e.isEnabled());
+                e.getCreatedBy(), e.getCreatedAt(), e.getDescription(), e.getFormula(), e.isEnabled(), e.getCategoryId());
     }
 
     private DerivativeFactorEntity toEntity(DerivativeFactor f) {
@@ -48,7 +48,7 @@ public class JpaDerivativeFactorRepository implements DerivativeFactorRepository
         e.setId(f.id()); e.setCode(f.code()); e.setName(f.name());
         e.setCreatedBy(f.createdBy()); e.setCreatedAt(f.createdAt());
         e.setDescription(f.description()); e.setFormula(f.formula());
-        e.setEnabled(f.enabled());
+        e.setEnabled(f.enabled()); e.setCategoryId(f.categoryId());
         return e;
     }
 }

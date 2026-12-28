@@ -40,14 +40,14 @@ public class JpaStyleFactorRepository implements StyleFactorRepository {
 
     private StyleFactorDefinition toDomain(StyleFactorEntity e) {
         return new StyleFactorDefinition(e.getId(), e.getName(),
-                e.getCreatedBy(), e.getCreatedAt(), e.getDescription(), e.isEnabled());
+                e.getCreatedBy(), e.getCreatedAt(), e.getDescription(), e.isEnabled(), e.getCategoryId());
     }
 
     private StyleFactorEntity toEntity(StyleFactorDefinition f) {
         StyleFactorEntity e = new StyleFactorEntity();
         e.setId(f.id()); e.setName(f.name()); e.setCreatedBy(f.createdBy());
         e.setCreatedAt(f.createdAt()); e.setDescription(f.description());
-        e.setEnabled(f.enabled());
+        e.setEnabled(f.enabled()); e.setCategoryId(f.categoryId());
         return e;
     }
 }

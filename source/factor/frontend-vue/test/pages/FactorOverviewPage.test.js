@@ -16,7 +16,8 @@ vi.mock('echarts', () => {
 vi.mock('../../src/api', () => ({
   getFactorCategories: vi.fn().mockResolvedValue([
     { id: 'cat1', name: '费率类', children: [] },
-    { id: 'cat2', name: '规模类', children: [{ id: 'cat2-1', name: '子规模', children: [] }] }
+    { id: 'cat2', name: '规模类', children: [{ id: 'cat2-1', name: '子规模', children: [] }] },
+    { id: 'cat5', name: '复合评分', children: [] }
   ]),
   getBaseFactors: vi.fn().mockResolvedValue({
     items: [
@@ -25,10 +26,10 @@ vi.mock('../../src/api', () => ({
     ]
   }),
   getDerivativeFactors: vi.fn().mockResolvedValue([
-    { id: 10, name: '5日动量因子' },
-    { id: 11, name: '20日波动率' }
+    { id: 10, name: '5日动量因子', categoryId: 'cat5' },
+    { id: 11, name: '20日波动率', categoryId: 'cat5' }
   ]),
-  getStyleFactors: vi.fn().mockResolvedValue([{ id: 20, name: '稳健风格因子' }]),
+  getStyleFactors: vi.fn().mockResolvedValue([{ id: 20, name: '稳健风格因子', categoryId: 'cat5' }]),
   getFunds: vi.fn().mockResolvedValue([
     { fundCode: '000001', fundName: '测试基金A' },
     { fundCode: '000002', fundName: '测试基金B' }
@@ -60,6 +61,14 @@ describe('FactorOverviewPage 因子概览页', () => {
     await wrapper.vm.loadMeta()
     expect(wrapper.vm.treeData.length).toBe(3)
     expect(wrapper.vm.treeData.map(n => n.id)).toContain('base-root')
+  })
+
+  it('复合评分分类下应挂载属于该分类的衍生与风格因子', async () => {
+    const wrapper = factory()
+    await wrapper.vm.loadMeta()
+    const composite = wrapper.vm.treeData[0].children.find(n => n.id === 'cat5')
+    expect(composite).toBeTruthy()
+    expect(composite.children.map(n => n.name)).toEqual(['5日动量因子', '20日波动率', '稳健风格因子'])
   })
 
   it('loadMeta 应填充 5 个因子选项', async () => {

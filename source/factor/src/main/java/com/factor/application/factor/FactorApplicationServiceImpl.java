@@ -95,7 +95,7 @@ public class FactorApplicationServiceImpl implements FactorApplicationService {
         validateWeight(request.items().stream().map(DerivativeFactorCreateRequest.Item::weight).toList());
         String formula = request.formula();
         String desc = (formula != null && !formula.isBlank()) ? "公式: " + formula : "由基础因子组合生成";
-        DerivativeFactor saved = derivativeFactorRepository.save(new DerivativeFactor(null, codeOf(request.name()), request.name(), createdBy, LocalDateTime.now(), desc, formula, true));
+        DerivativeFactor saved = derivativeFactorRepository.save(new DerivativeFactor(null, codeOf(request.name()), request.name(), createdBy, LocalDateTime.now(), desc, formula, true, "cat-5"));
         List<DerivativeFactorItem> items = request.items().stream().map(item -> new DerivativeFactorItem(UUID.randomUUID().toString(), saved.id(), item.baseFactorId(), item.weight())).toList();
         derivativeFactorItemRepository.saveAll(items);
         return saved;
@@ -113,7 +113,7 @@ public class FactorApplicationServiceImpl implements FactorApplicationService {
                 .orElseThrow(() -> new BusinessException("衍生因子不存在: " + id));
         DerivativeFactor saved = derivativeFactorRepository.save(new DerivativeFactor(
                 id, existing.code(), request.name(), updatedBy, existing.createdAt(),
-                request.name() + " 组合生成", existing.formula(), existing.enabled()));
+                request.name() + " 组合生成", existing.formula(), existing.enabled(), existing.categoryId()));
         // 更新组成项
         derivativeFactorItemRepository.findByDerivativeFactorId(id).forEach(
                 item -> { /* 需要删除旧项再插入新项，简化起见先不做 */ });
@@ -137,7 +137,7 @@ public class FactorApplicationServiceImpl implements FactorApplicationService {
                 .orElseThrow(() -> new BusinessException("风格因子不存在: " + id));
         return styleFactorRepository.save(new StyleFactorDefinition(
                 id, request.name(), updatedBy, existing.createdAt(),
-                request.name(), existing.enabled()));
+                request.name(), existing.enabled(), existing.categoryId()));
     }
 
     @Override
@@ -150,7 +150,7 @@ public class FactorApplicationServiceImpl implements FactorApplicationService {
     @Override
     public StyleFactorDefinition createStyleFactor(StyleFactorCreateRequest request, String createdBy) {
         validateWeight(request.items().stream().map(StyleFactorCreateRequest.Item::weight).toList());
-        StyleFactorDefinition saved = styleFactorRepository.save(new StyleFactorDefinition(null, request.name(), createdBy, LocalDateTime.now(), "由衍生因子组合生成", true));
+        StyleFactorDefinition saved = styleFactorRepository.save(new StyleFactorDefinition(null, request.name(), createdBy, LocalDateTime.now(), "由衍生因子组合生成", true, "cat-5"));
         List<StyleFactorItem> items = request.items().stream().map(item -> new StyleFactorItem(UUID.randomUUID().toString(), saved.id(), item.derivativeFactorId(), item.weight())).toList();
         styleFactorItemRepository.saveAll(items);
         return saved;
