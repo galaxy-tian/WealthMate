@@ -46,6 +46,7 @@
 <script setup>
 import { ref, nextTick, watch } from 'vue'
 import { aiChat } from '../api'
+import { answer } from './localAssistant'
 
 defineProps({ visible: Boolean })
 defineEmits(['close'])
@@ -82,17 +83,23 @@ async function send(text) {
   sending.value = true
   try {
     const res = await aiChat({ query, conversation_id: conversationId.value || '', inputs: {}, response_mode: 'blocking' })
-    messages.value[loadingIdx].loading = false
-    if (res.success && res.data) {
-      messages.value[loadingIdx].content = res.data.answer || '(无回复)'
+    if (res.success && res.data && res.data.answer) {
+      messages.value[loadingIdx].loading = false
+      messages.value[loadingIdx].content = res.data.answer
       if (!conversationId.value && res.data.conversation_id) conversationId.value = res.data.conversation_id
-    } else {
-      messages.value[loadingIdx].content = '请求失败：' + (res.error || '服务暂不可用')
+      sending.value = false
+      return
     }
+    throw new Error(res.error || '服务暂不可用')
   } catch {
-    messages.value[loadingIdx].loading = false
-    messages.value[loadingIdx].content = '网络错误，请稍后重试'
+    // 外部 AI 服务不可用时回退到内置问答引擎，查本地因子/基金数据作答。
+    try {
+      messages.value[loadingIdx].content = await answer(query)
+    } catch {
+      messages.value[loadingIdx].content = '抱歉，暂时无法回答这个问题，请稍后重试。'
+    }
   }
+  messages.value[loadingIdx].loading = false
   sending.value = false
   scrollBottom()
 }
