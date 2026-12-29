@@ -6,3 +6,8 @@ source/trade/target/
 source/factor/frontend-vue/node_modules/
 .atomcode/
 source/factor/frontend-vue/dist/
+
+# JVM crash dumps and vite config temp files
+hs_err_pid*.log
+replay_pid*.log
+vite.config.js.timestamp-*.mjs

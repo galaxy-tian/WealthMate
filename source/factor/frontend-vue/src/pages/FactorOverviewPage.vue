@@ -11,8 +11,63 @@
       <div class="factor-filter-actions">
         <el-button link @click="resetFilter">重置</el-button>
         <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
+        <el-button :icon="Download" :disabled="!rows.length" @click="openExport">导出数据</el-button>
       </div>
     </div>
+
+    <!-- 导出数据弹窗 -->
+    <el-dialog v-model="exportVisible" title="导出数据" width="min(560px, 94vw)" append-to-body class="export-dialog">
+      <div class="export-body">
+        <div class="export-field">
+          <div class="export-label">日期区间</div>
+          <el-date-picker
+            v-model="exportForm.dateRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            clearable
+            style="width: 100%"
+          />
+          <div class="export-hint">留空则导出全部日期；区间含端点。</div>
+        </div>
+
+        <div class="export-field">
+          <div class="export-label">
+            <span>导出列</span>
+            <el-checkbox
+              class="export-check-all"
+              :model-value="allColumnsChecked"
+              :indeterminate="someColumnsChecked"
+              @change="toggleAllColumns"
+            >全选</el-checkbox>
+          </div>
+          <el-checkbox-group v-model="exportForm.columns" class="export-columns">
+            <el-checkbox v-for="col in EXPORT_COLUMNS" :key="col.key" :value="col.key" :label="col.key">{{ col.label }}</el-checkbox>
+          </el-checkbox-group>
+        </div>
+
+        <div class="export-field">
+          <div class="export-label">导出格式</div>
+          <el-radio-group v-model="exportForm.format" class="export-format-group">
+            <el-radio v-for="fmt in EXPORT_FORMATS" :key="fmt.key" :value="fmt.key" border size="small">{{ fmt.label }}</el-radio>
+          </el-radio-group>
+        </div>
+
+        <div class="export-summary">
+          当前查询结果共 <strong>{{ rows.length }}</strong> 条<template v-if="exportPreviewCount !== rows.length">，按所选日期过滤后 <strong>{{ exportPreviewCount }}</strong> 条</template>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="resetExport">重置</el-button>
+        <el-button @click="exportVisible = false">取消</el-button>
+        <el-button
+          type="primary"
+          :disabled="!exportForm.columns.length || !exportPreviewCount"
+          @click="confirmExport"
+        >导出 {{ exportPreviewCount }} 条</el-button>
+      </template>
+    </el-dialog>
 
     <div class="factor-content-grid">
       <aside class="factor-tree">
@@ -63,6 +118,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Download } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import {
   getBaseFactorValues,
@@ -74,6 +130,7 @@ import {
   getStyleFactors,
   getStyleFactorValues
 } from '../api'
+import { buildExport, download, EXPORT_COLUMNS, EXPORT_FORMATS } from '../utils/exportData'
 
 const loading = ref(false)
 const chartRef = ref(null)
@@ -86,6 +143,52 @@ const funds = ref([])
 const rows = ref([])
 const query = reactive({ fundCode: '', factorId: '', dateRange: [] })
 const page = reactive({ page: 1, pageSize: 10 })
+
+// ── 导出数据 ──
+const exportVisible = ref(false)
+const exportForm = reactive({ format: 'csv', dateRange: [], columns: EXPORT_COLUMNS.map(c => c.key) })
+const allColumnsChecked = computed(() => exportForm.columns.length === EXPORT_COLUMNS.length)
+const someColumnsChecked = computed(() => exportForm.columns.length > 0 && exportForm.columns.length < EXPORT_COLUMNS.length)
+const exportPreviewCount = computed(() => {
+  const [start, end] = exportForm.dateRange || []
+  if (!start && !end) return rows.value.length
+  return rows.value.filter(row => {
+    const date = String(row.tradeDate ?? '')
+    if (!date) return false
+    if (start && date < start) return false
+    if (end && date > end) return false
+    return true
+  }).length
+})
+
+function openExport() {
+  exportForm.dateRange = []
+  exportForm.columns = EXPORT_COLUMNS.map(c => c.key)
+  exportForm.format = 'csv'
+  exportVisible.value = true
+}
+
+function resetExport() {
+  exportForm.dateRange = []
+  exportForm.columns = EXPORT_COLUMNS.map(c => c.key)
+  exportForm.format = 'csv'
+}
+
+function toggleAllColumns(checked) {
+  exportForm.columns = checked ? EXPORT_COLUMNS.map(c => c.key) : []
+}
+
+function confirmExport() {
+  const columns = EXPORT_COLUMNS.filter(c => exportForm.columns.includes(c.key))
+  const { filename, blob, count } = buildExport(rows.value, columns, exportForm.format, {
+    range: exportForm.dateRange,
+    filename: '因子查询导出'
+  })
+  if (!blob) return ElMessage.warning('所选日期区间内暂无数据')
+  download(blob, filename)
+  exportVisible.value = false
+  ElMessage.success(`已导出 ${count} 条数据`)
+}
 
 const treeProps = { children: 'children', label: 'name' }
 const pagedRows = computed(() => rows.value.slice((page.page - 1) * page.pageSize, page.page * page.pageSize))
@@ -337,3 +440,60 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeChart)
 })
 </script>
+
+<style scoped>
+.export-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.export-field {
+  padding: 12px 14px;
+  border: 1px solid var(--rule, #e8ebf3);
+  border-radius: 8px;
+  background: #fafbfd;
+}
+.export-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+}
+.export-check-all {
+  font-weight: 400;
+}
+.export-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted, #8a93a6);
+  line-height: 1.5;
+}
+.export-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+  width: 100%;
+}
+.export-format-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.export-summary {
+  font-size: 13px;
+  color: #555;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #eef1f6;
+}
+.export-summary strong {
+  color: #5533b4;
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .export-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
