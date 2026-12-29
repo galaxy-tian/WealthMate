@@ -61,7 +61,7 @@ export function checkPort(port){
  })
 }
 export function fileCheck(){
- const expected=['start.mjs','gateway.mjs','web/index.html','web/research.html','web/research-board.js','web/research-board.css','web/research-tracking.js','web/market.js','web/quant/index.html','fund-server.jar','server/com/example/advisor/AdvisorApplication.class','server/application-unified.yml','factor/com/factor/FactorManagementSubsystemApplication.class','factor/application.yml']
+ const expected=['start.mjs','gateway.mjs','web/index.html','web/research.html','web/research-team.js','web/research-team.css','web/screening.js','web/explore.js','web/distribution.mjs','web/analysis.mjs','web/portfolio.css','tools/demo52.mjs','tools/demo51.mjs','web/research-board.js','web/research-board.css','web/research-tracking.js','web/market.js','web/quant/index.html','fund-server.jar','server/com/example/advisor/AdvisorApplication.class','server/application-unified.yml','factor/com/factor/FactorManagementSubsystemApplication.class','factor/application.yml']
  for(const f of ['trade-sources.txt','factor-sources.txt','factor-cp.txt']){
    expected.push(...readFileSync(f,'utf8').trim().split(/\r?\n/))
  }

@@ -47,9 +47,6 @@
             <label>首页指数行情
               <select v-model="draft.tickers"><option>显示</option><option>隐藏</option></select>
             </label>
-            <label>首页社区默认内容
-              <select v-model="draft.scope"><option>自选相关</option><option>最新讨论</option></select>
-            </label>
             <label>首页组合默认区间
               <select v-model="draft.range">
                 <option v-for="value in ['63','126','252']" :key="value" :value="value">{{ value }} 日</option>

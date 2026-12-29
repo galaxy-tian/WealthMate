@@ -839,6 +839,8 @@ export function sanitizeDisplayName(value?: string | null) {
   const stableNamePattern = new RegExp(`(${stablePortfolioNames.map(escapeRegExp).join('|')})\\s*[A-Z0-9]{5,}\\b`, 'g')
   text = text
     .replace(technicalMarkerPattern, '')
+    .replace(/\s*·\s*V\d+(?:\.\d+)*$/i, '')
+    .replace(/ v\d+(?= · \d{4}-\d\d-\d\d)/gi, '')
     .replace(/\b(?:E2E|DEMO|TEST)\b/gi, '')
     .replace(/Playwright/gi, '')
     .replace(/portfolio product/gi, '组合产品')

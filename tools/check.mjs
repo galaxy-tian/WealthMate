@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {javaRuntime,mysqlTools,portsFor,checkPort,fileCheck} from './environment.mjs'
 import {execFileSync} from 'node:child_process'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
-console.log('富伴 WealthMate V4 · 联合交付版环境检查\n')
+console.log('富伴 WealthMate V5.2 · 联合交付版环境检查\n')
 let failed=0
 async function test(name,fn) {
  try{console.log('[通过] '+name+'  '+await fn())}

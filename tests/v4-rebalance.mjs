@@ -5,11 +5,11 @@ import {readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-const key='WealthMate-V4-'+createHash('sha256').update(process.cwd()).digest('hex').slice(0,12)+'-test'+(process.env.WM_TEST_RUN?'-'+process.env.WM_TEST_RUN:'')
+const key='WealthMate-V5-'+createHash('sha256').update(process.cwd()).digest('hex').slice(0,12)+'-test'+(process.env.WM_TEST_RUN?'-'+process.env.WM_TEST_RUN:'')
 const config=JSON.parse(readFileSync(join(tmpdir(),key,'local.json'),'utf8'))
 function query(sql){
   assert.match(sql,/^SELECT /)
-  return execFileSync(process.env.MYSQL_BIN?join(process.env.MYSQL_BIN,'mysql.exe'):'mysql',['-u','root','-h','127.0.0.1','-P','33732','-N','-B','-D','advisor_unified_v3','--default-character-set=utf8mb4','-e',sql],
+  return execFileSync(process.env.MYSQL_BIN?join(process.env.MYSQL_BIN,process.platform==='win32'?'mysql.exe':'mysql'):'mysql',['-u','root','-h','127.0.0.1','-P','33732','-N','-B','-D','advisor_unified_v3','--default-character-set=utf8mb4','-e',sql],
     {encoding:'utf8',windowsHide:true,env:{...process.env,MYSQL_PWD:config.root}}).trim()
 }
 const tr=(p,b)=>api('trader','/api/'+p,b)

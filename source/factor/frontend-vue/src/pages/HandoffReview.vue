@@ -13,11 +13,11 @@ const assetNames: Record<string, string> = { EQUITY: '权益', FIXED_INCOME: '�
 <template>
   <section class="sheet">
     <div class="line">
-      <div><h3>{{ packet.body.basket.name }}</h3><small>{{ packet.body.release }}　·　版本 {{ packet.digest.slice(0, 12) }}</small></div>
+      <div><h3>{{ packet.body.basket.name }}</h3><small>交接编号 {{ packet.digest.slice(0, 12) }}</small></div>
       <div class="line"><el-tag effect="plain">{{ rows.length }} 只基金</el-tag><el-tag type="info">最高成分风险 R{{ risk }}</el-tag></div>
     </div>
     <div v-if="signal" class="signal">
-      <strong>{{ signal.factor.name }} · v{{ signal.factor.version }}</strong>
+      <strong>{{ signal.factor.name }}</strong>
       <span>{{ signal.direction === 'HIGH' ? '高值优先' : '低值优先' }}</span>
       <span>观测日 {{ signal.asOf }}</span>
       <span>回测区间 {{ signal.start }} 至 {{ signal.end }}</span>

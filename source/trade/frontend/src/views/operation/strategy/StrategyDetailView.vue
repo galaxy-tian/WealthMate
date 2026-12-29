@@ -6,7 +6,7 @@
           <el-tag effect="light">{{ strategyTypeText(detail?.strategyType) }}</el-tag>
           <el-tag :type="riskType(detail?.riskLevel)" effect="light">{{ riskText(detail?.riskLevel) }}</el-tag>
           <el-tag :type="strategyStatusType(detail?.status)" effect="light">{{ strategyStatusText(detail?.status) }}</el-tag>
-          <el-tag effect="plain">第 {{ detail?.version || 1 }} 版</el-tag>
+          
         </div>
         <div class="page-back-heading">
           <PageBack @click="$router.push('/operation/strategies')" />

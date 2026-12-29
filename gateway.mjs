@@ -16,7 +16,7 @@ async function data(req){let b='';req.setEncoding('utf8');for await(const part o
 async function identity(token,res,requireResearch=true) {
  if(!token){done(res,401,{success:false,code:401,message:'请登录'});return}
  const r=await fetch('http://127.0.0.1:'+tradePort+'/api/me',{
-  headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(8000)
+  headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)
  })
  const j=await r.json()
  if(!r.ok||!j.success){const status=j.code===403?403:401;done(res,status,{...j,code:status});return}

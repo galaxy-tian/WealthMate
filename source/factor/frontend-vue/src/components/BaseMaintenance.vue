@@ -20,7 +20,7 @@
         <el-table :data="jobs" max-height="420" empty-text="暂无维护记录">
           <el-table-column prop="code" label="因子编码" min-width="152" show-overflow-tooltip/>
           <el-table-column label="操作" width="85"><template #default="{row}">{{actions[row.action]||row.action}}</template></el-table-column>
-          <el-table-column prop="version" label="版本" width="60"/>
+          
           <el-table-column prop="num" label="值数量" width="88"/>
           <el-table-column prop="asOf" label="最新日" width="112"/>
           <el-table-column label="净值批次" width="110" show-overflow-tooltip><template #default="{row}">{{row.navBatch||'初始净值'}}</template></el-table-column>

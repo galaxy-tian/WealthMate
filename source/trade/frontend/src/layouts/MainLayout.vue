@@ -31,7 +31,7 @@ const deskMenus = [
   { title: '基金研究', path: '/research.html#funds' },
   { title: '因子管理', path: '/quant/workspace/researcher/factor-overview' },
   { title: '研究成果跟踪', path: '/research.html#progress' },
-  { title: '研究社区', path: '/research.html#community' },
+  { title: '投后跟踪', path: '/research.html#monitor' },
 ]
 const staticMenus = [
   { title: '首页看板', path: '/dashboard' },

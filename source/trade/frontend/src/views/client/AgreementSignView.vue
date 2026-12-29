@@ -28,7 +28,7 @@
               @click="selectedTemplate = item"
             >
               <strong>{{ cleanText(item.templateName) || item.templateCode }}</strong>
-              <span>{{ item.version || 'V1.0' }} | {{ agreementStatusText(item.status) }}</span>
+              <span>{{ agreementStatusText(item.status) }}</span>
             </button>
             <EmptyState v-if="!templates.length" description="暂无协议模板" />
           </div>

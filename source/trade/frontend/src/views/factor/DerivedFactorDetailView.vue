@@ -7,7 +7,7 @@
             <PageBack @click="router.push('/derived-factors')" />
             <h2>{{ cleanText(detail?.factorName) }}</h2>
           </div>
-          <p>衍生因子 · V{{ detail?.version || 1 }}</p>
+          <p>衍生因子</p>
         </div>
         <a href="/quant/workspace/researcher/factor-overview?manage=log">计算记录与重算</a>
       </div>

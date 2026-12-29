@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 pushd "%~dp0" || exit /b 1
-title WealthMate V4 - Start
+title WealthMate V5.2 - Start
 where.exe node.exe >nul 2>&1
 if errorlevel 1 (
   echo [提示] 请安装 Node.js 22 并重新打开 CMD。需要 node.exe 在 PATH 中。

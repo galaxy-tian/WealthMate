@@ -6,7 +6,7 @@ export function createTracking(ui) {
  const tone=s=>s==='REJECTED'?'returned':s==='LISTED'?'listed':s==='WAIT_ALLOCATION'?'todo':''
  const status=t=>`<span class="rt-status ${tone(t.status)}">${esc(t.statusLabel)}</span>`
  const key=t=>t.source+'/'+(t.signal||'')
- const version=t=>t.revision!=null?'V'+esc(t.revision):esc(t.source.slice(0,8))
+ const version=t=>date(t.submittedAt)
  const direction=f=>f.direction==='HIGH'?'高值优先':'低值优先'
  const date=s=>s?esc(s.slice(0,16)):'—'
  const percent=v=>Number.isFinite(v)?pct(100*Math.abs(v)):'—'
@@ -28,9 +28,9 @@ export function createTracking(ui) {
   if(compact)return records.map(t=>btn(`<span class="cut">${esc(t.name)}</span><small>${version(t)}</small><span class="cut">${esc(t.factor?.name||'—')}</span>${status(t)}<time>${date(t.updatedAt)}</time>`,'resultDetail',key(t),'plain rt-link',`title="查看${esc(t.name)}详情"`)).join('')
   const rows=records.filter(t=>!filter||group(t.status)===filter).map(t=>{
    const f=t.factor
-   const name=btn(esc(t.name),'resultDetail',key(t),'fund')
+   const name=btn(esc(t.name),'resultDetail',key(t),'fund')+'<small>'+ui.origin(t)+'</small>'
    const analysis=f?`${esc(f.name)}<small>${esc(f.asOf)} · ${direction(f)}</small>`:'—'
-   return [name+`<small>${version(t)} · ${t.funds.length} 只基金</small><small class="rt-narrow">${esc(f?.name||'')}<time>${date(t.submittedAt)}</time></small>`,analysis,date(t.submittedAt),status(t),
+   return [name+`<small>${t.funds.length} 只基金</small><small class="rt-narrow">${esc(f?.name||'')}<time>${date(t.submittedAt)}</time></small>`,analysis,date(t.submittedAt),status(t),
     gain(t.backtest?.totalReturn),percent(t.backtest?.maxDrawdown),value(t.product?.name),
     action(btn('查看详情','resultDetail',key(t)),!f?btn('去分析','analyze',t.source):'')]
   })
@@ -66,6 +66,19 @@ export function createTracking(ui) {
  function details(t){
   const f=t.factor,bt=t.backtest
   const weight=ppm=>ppm==null?'—':+(ppm/10000).toFixed(4)+'%'
+  const prior=t.portfolioId&&records.filter(x=>x.portfolioId===t.portfolioId&&x.revision<t.revision)
+     .sort((a,b)=>b.revision-a.revision||String(b.updatedAt).localeCompare(String(a.updatedAt)))[0]
+  let delta=''
+  if(prior){
+    const codes=new Set([...t.funds,...prior.funds].map(x=>x.code))
+    const changed=[...codes].flatMap(code=>{
+      const old=prior.funds.find(x=>x.code===code),now=t.funds.find(x=>x.code===code)
+      return old?.originalPpm===now?.originalPpm?[]:[esc((now||old).name)+'　'+weight(old?.originalPpm)+' → '+weight(now?.originalPpm)]
+    })
+    const note=prior.steps.filter(s=>s.opinion).at(-1)?.opinion
+    delta=`<section class="wm-evidence"><div class="between"><b>研究权重变化　${version(prior)} → ${version(t)}</b>${btn('查看上一版','resultDetail',key(prior))}</div>
+      ${note?`<p>上版意见　${esc(note)}</p>`:''}<p>${changed.join('<br>')||'成分与研究权重未变化'}</p></section>`
+  }
   const weightRows=t.funds.map(x=>{
    const d=x.adjustedPpm==null?null:x.adjustedPpm-x.originalPpm
    return [value(x.name)+'<small class="rt-narrow">'+esc(x.code)+'</small>',esc(x.code),weight(x.originalPpm),weight(x.adjustedPpm),
@@ -73,7 +86,7 @@ export function createTracking(ui) {
   })
   const state={PENDING:'待审核',CANCELLED:'已撤回',APPROVED:'已通过',REJECTED:'已驳回'}
   const rounds=(t.reviews||[]).map((r,i)=>[
-   '第 '+(i+1)+' 轮'+(r.version?' · V'+esc(r.version):''),
+   '第 '+(i+1)+' 轮',
    value(r.submitter)+'<small>'+date(r.submittedAt)+'</small>',esc(state[r.status]||r.status),
    value(r.operator)+'<small>'+date(r.decidedAt)+'</small>',
    (r.opinion&&['PENDING','CANCELLED'].includes(r.status)?'送审意见　':'')+value(r.opinion)
@@ -84,12 +97,12 @@ export function createTracking(ui) {
   const stats=bt?`<h3>回测结果 <small>${value(bt.startDate)} 至 ${value(bt.endDate)}</small></h3>
    <dl class="rt-stats">${kv('区间收益',gain(bt.totalReturn))}${kv('最大回撤',percent(bt.maxDrawdown))}${kv('年化收益',gain(bt.annualReturn))}${kv('年化波动率',percent(bt.volatility))}</dl>`:''
   const link=r=>r?`${value(r.name)} <small>${value(r.code)}</small>`:'—'
-  return `<div class="rt-detail">${timeline(t)}
+  return `<div class="rt-detail">方案来源　${ui.origin(t)}${timeline(t)}${delta}
    <h3>组合配置明细 <small>${sub}</small></h3>
    ${table(['基金名称','代码','初始权重','因子配权','权重变化<small class="rt-narrow">百分点</small>'],weightRows,[2,3,4],'rt-holdings')}
    ${stats}${history}
    <dl class="rt-info">${kv('关联策略',link(t.strategy))}${kv('关联产品',link(t.product))}
-   ${t.auditNo?kv('审核编号',esc(t.auditNo)):''}${kv('提交版本',version(t)+' · '+esc(t.source.slice(0,12)))}${t.signal?kv('方案编号',esc(t.signal.slice(0,12))):''}</dl></div>`
+   ${t.auditNo?kv('审核编号',esc(t.auditNo)):''}${kv('提交记录',version(t)+' · '+esc(t.source.slice(0,12)))}${t.signal?kv('方案编号',esc(t.signal.slice(0,12))):''}</dl></div>`
  }
  function open(id){
   const t=records.find(row=>key(row)===id)

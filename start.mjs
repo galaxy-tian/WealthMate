@@ -14,7 +14,7 @@ const demo=process.argv.includes('--demo')
 const sandbox=process.argv.includes('--test')||demo
 const runName=sandbox&&!demo?(process.env.WM_TEST_RUN||''):''
 if(runName&&!/^[a-zA-Z0-9_-]{1,32}$/.test(runName)) throw Error('无效的验收编号')
-const state=demo?resolve('runtime','demo'):sandbox?join(tmpdir(),'WealthMate-V4-'+createHash('sha256').update(process.cwd()).digest('hex').slice(0,12)+'-test'+(runName?'-'+runName:'')):resolve('runtime')
+const state=demo?resolve('runtime','demo'):sandbox?join(tmpdir(),'WealthMate-V5-'+createHash('sha256').update(process.cwd()).digest('hex').slice(0,12)+'-test'+(runName?'-'+runName:'')):resolve('runtime')
 const data=join(state,'data'),local='127.0.0.1'
 const [dbPort,webPort,factorPort,fundPort,tradePort]=portsFor(sandbox)
 if(sandbox)console.log((demo?'独立演示环境 ':'独立验收环境 ')+state)
@@ -77,7 +77,11 @@ function launch(name,exe,args,env=process.env){
 }
 const online=port=>new Promise(ok=>{const s=net.createConnection(port,local);s.setTimeout(500);s.on('connect',()=>{s.destroy();ok(true)});s.on('timeout',()=>{s.destroy();ok(false)});s.on('error',()=>ok(false))})
 async function wait(port){
- for(let i=0;i<180;i++){if(await online(port))return;await sleep(500)}
+ for(let i=0;i<360;i++){
+   if(await online(port))return
+   if(i===120||i===240)console.log('        服务仍在初始化，等待端口 '+port+' …')
+   await sleep(500)
+ }
  throw Error('端口 '+port+' 启动超时')
 }
 const conn=['--no-defaults','--protocol=TCP','-h',local,'-P',String(dbPort),'-uroot']
@@ -129,7 +133,7 @@ try{
     console.log('        '+file+'.sql')
     sql(readFileSync('sql/'+file+'.sql'))
    }
-   writeFileSync(join(state,'ready'),'V4')
+   writeFileSync(join(state,'ready'),'V5')
  }
  if(!existsSync(join(state,'ready')))throw Error('初始化曾中断，请保留原目录，在新目录解压运行。')
  // Incremental updates are separate from the initial snapshot. Existing data is preserved.
@@ -157,19 +161,37 @@ try{
  launch('factor',java,[...jvm,'-cp',cp,'com.factor.FactorManagementSubsystemApplication','--server.address='+local,'--server.port='+factorPort],{...env,WM_INTERNAL_KEY:internalKey})
  launch('trade',java,[...jvm,'-Dwealthmate.trade.date='+clock,'-cp','server'+delimiter+'lib/*','com.example.advisor.AdvisorApplication','--server.address='+local,'--server.port='+tradePort,'--spring.profiles.active=unified','--spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration'],env)
  await Promise.all([wait(fundPort),wait(factorPort),wait(tradePort)])
- const health=await fetch('http://'+local+':'+fundPort+'/api/wealthmate/health',{signal:AbortSignal.timeout(20000)})
+ const health=await fetch('http://'+local+':'+fundPort+'/api/wealthmate/health',{signal:AbortSignal.timeout(45000)})
  if(!health.ok||!(await health.json()).success)throw Error('基金服务检查失败，请看 runtime/fund.log')
  launch('web',process.execPath,['gateway.mjs'],{...process.env,PORT:String(webPort),WM_INTERNAL_KEY:internalKey,FUND_PORT:String(fundPort),FACTOR_PORT:String(factorPort),TRADE_PORT:String(tradePort)})
  await wait(webPort)
  if(demo){
   const stamp=join(state,'case-ready')
-  if(fresh){
+  // A slow first boot may stop between schema installation and the first classroom handoff.
+  if(fresh||(!existsSync(stamp)&&sql('SELECT COUNT(*) FROM advisor_unified_v3.wm_publication').trim()==='0')){
    console.log('正在独立演示库中生成均衡优选案例：研究、配权、回测、审核、上架、申购与交割。')
    const logText=run(process.execPath,['check.mjs','01'],{timeout:180000})
    if(!logText.includes('端到端验收通过'))throw Error('演示案例未完成，请核对日志。')
-   writeFileSync(stamp,'V4')
+   writeFileSync(stamp,'V5')
   }
   if(!existsSync(stamp))throw Error('演示案例初始化中断。请保留 runtime/demo 备份，在新目录解压运行。')
+  const teamStamp=join(state,'team-ready')
+  if(!existsSync(teamStamp)){
+    run(process.execPath,['tools/demo-team.mjs'],{timeout:90000})
+    writeFileSync(teamStamp,'V5')
+  }
+  const ready51=join(state,'demo51-ready')
+  if(!existsSync(ready51)){
+    console.log('正在准备团队研究、投后复评和不同阶段的交接案例。')
+    run(process.execPath,['tools/demo51.mjs'],{timeout:210000})
+    writeFileSync(ready51,'5.1')
+  }
+  const ready52=join(state,'demo52-ready')
+  if(!existsSync(ready52)){
+    run(process.execPath,['tools/demo52.mjs'],{timeout:120000})
+    writeFileSync(ready52,'5.2')
+  }
+  console.log('已启用独立演示库。进入基金筛选 → 团队优选，或打开组合分析查看收益分布。')
   console.log('演示产品：富伴 · 均衡优选 01  |  首次生成时已确认模拟申购 1,000 元。')
  }
  if(win){
@@ -184,6 +206,6 @@ try{
   control.on('error',e=>console.warn('Stop.cmd 不可用，请按 Ctrl+C 退出。',e.message))
   control.listen(controlPipe)
  }
- console.log('4 / 4   富伴WealthMate V4 '+(demo?'独立演示':'联合交付版')+' 已就绪   '+url+'\n退出请按 Ctrl+C。请勿将 runtime 目录分享给其他人。')
+ console.log('4 / 4   富伴WealthMate V5.2 '+(demo?'独立演示':'联合交付版')+' 已就绪   '+url+'\n退出请按 Ctrl+C。请勿将 runtime 目录分享给其他人。')
  openWeb()
 }catch(err){console.error(err.message);stop(1)}

@@ -98,7 +98,7 @@ onUnmounted(()=>clearInterval(timer))
       <el-empty v-else description="还没有研究组合。请在基金研究的「我的研究」提交后刷新，或导入研究组合 JSON。" />
     </section>
     <section v-if="basket" class="block">
-      <small>组合来源：{{ source.origin === 'LAN' ? '局域网接收' : source.origin === 'FILE' ? '研究交接' : '平台提交' }} · 组合版本 {{ basket.digest.slice(0, 12) }}</small>
+      <small>组合来源：{{ source.origin === 'LAN' ? '局域网接收' : source.origin === 'FILE' ? '研究交接' : '平台提交' }} · 交接编号 {{ basket.digest.slice(0, 12) }}</small>
       <HandoffReview :packet="preview || basket" :funds="rows.funds" />
       <el-alert v-if="preview && rows.feedback?.[preview.digest]" type="success" :closable="false"
         :title="`运营处理状态 · ${rows.feedback[preview.digest].label}`"

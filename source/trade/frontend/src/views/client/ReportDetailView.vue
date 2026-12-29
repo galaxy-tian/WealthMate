@@ -14,7 +14,7 @@
           <p>{{ detail?.reportPeriodLabel }} · {{ detail?.customerName }} · {{ detail?.accountNoMasked }}</p>
         </div>
         <div class="head-meta">
-          <span v-if="detail?.generatedBy">{{ detail.generatedBy }} · V{{ detail.dataVersion }} · 已查看 {{ detail.viewCount }} 次</span>
+          <span v-if="detail?.generatedBy">{{ detail.generatedBy }} · 已查看 {{ detail.viewCount }} 次</span>
           <span>生成时间：{{ formatDateTimeMinute(detail?.generatedAt) }}</span>
           <span>发布时间：{{ formatDateTimeMinute(detail?.publishTime) }}</span>
         </div>

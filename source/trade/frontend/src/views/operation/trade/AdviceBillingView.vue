@@ -33,7 +33,7 @@
         <el-table-column label="年费率" width="105" align="right"><template #default>{{ formatFeeRate(bill.rate) }}</template></el-table-column>
         <el-table-column label="日计提（元）" min-width="135" align="right"><template #default="{row}">{{ row.accrued == null ? '—' : formatMoney(row.accrued) }}</template></el-table-column>
         <el-table-column label="计提来源" min-width="165">
-          <template #default="{row}">{{ row.sourceMode === 'CLOSE' ? '日终批次 ' + row.runId : row.sourceMode === 'MANUAL' ? '人工确认' : row.saved ? '历史记录' : '—' }}<span v-if="row.ruleRevision!=null"> · V{{ row.ruleRevision }}</span></template>
+          <template #default="{row}">{{ row.sourceMode === 'CLOSE' ? '日终批次 ' + row.runId : row.sourceMode === 'MANUAL' ? '人工确认' : row.saved ? '历史记录' : '—' }}</template>
         </el-table-column>
         <el-table-column label="状态" width="110"><template #default="{row}">{{ row.saved ? (bill.state === 'PAID' ? '已结算' : '已计提') : row.base == null ? '待补证' : '待计提' }}</template></el-table-column>
       </el-table>

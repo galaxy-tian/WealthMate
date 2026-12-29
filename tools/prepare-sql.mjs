@@ -10,7 +10,7 @@ const all=readdirSync('sql').filter(x=>x.endsWith('.sql')).sort()
 const later=all.filter(f=>/^(1[4-9]|[2-9][0-9])_[a-z0-9_]+\.sql$/.test(f))
 const list=[...base,...later]
 if(!base.length||!later.length||list.length!==all.length||new Set(list).size!==all.length||all.some(x=>!list.includes(x))) throw Error('SQL 清单与初始化顺序不匹配')
-const chunks=['-- 富伴 WealthMate V4 联合交付版  |  MySQL 8  |  UTF-8',
+const chunks=['-- 富伴 WealthMate V5.2 联合交付版  |  MySQL 8  |  UTF-8',
 '-- 只在没有 advisor_unified_v3 库的新实例上执行一次。不要使用 --force 或忽略错误。',
 '-- 手工建库与 Start.cmd 的本机独立建库二选一。此文件不包含 MySQL 登录凭据。',
 'SET NAMES utf8mb4;', "SET time_zone = '+08:00';"]
@@ -21,7 +21,7 @@ for (const file of list) {
 }
 // 在手动建库时复现 TradeCalendar 默认启动使用的样本业务日。
 chunks.push('', '-- 使用当前样本的最新净值日，已有结算日优先。', 'INSERT IGNORE INTO advisor_unified_v3.wm_business_day(id,business_day) SELECT 1, MAX(nav_date) FROM advisor_unified_v3.ua_nav HAVING MAX(nav_date) IS NOT NULL;')
-const target='数据库资料/WealthMate_V4_完整数据库初始化.sql'
+const target='数据库资料/WealthMate_V5_完整数据库初始化.sql'
 const output=Buffer.from(chunks.join('\n')+'\n','utf8')
 if (process.argv.includes('--check')) {
  if(!readFileSync(target).equals(output)) throw Error('完整 SQL 与分步脚本不一致')

@@ -28,5 +28,9 @@
   "26_accrual_source.sql",
   "27_business_day.sql",
   "30_strategy_close.sql",
-  "31_factor_read.sql"
+  "31_factor_read.sql",
+  "32_factor_category_view.sql",
+  "32_team.sql",
+  "33_screen.sql",
+  "34_portfolio_journal.sql"
 ]
