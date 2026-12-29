@@ -1,2 +1,7 @@
 # MySQL data, local credentials and logs created at startup
 /runtime/
+debug.log
+source/factor/target/
+source/trade/target/
+source/factor/frontend-vue/node_modules/
+.atomcode/

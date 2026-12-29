@@ -19,7 +19,7 @@ async function workspace(role = 'RESEARCHER') {
     ]
   })
   await router.push('/workspace/' + (role || 'RESEARCHER').toLowerCase() + '/factor-overview')
-  wrapper = mount(WorkspacePage, { global: { plugins: [router], stubs: { ChatSidebar: true } } })
+  wrapper = mount(WorkspacePage, { global: { plugins: [router], stubs: { AiAssistantSidebar: true, AiFab: true } } })
   await flushPromises()
 }
 
@@ -39,7 +39,7 @@ describe('研究工作台的因子导航', () => {
       '/research.html#progress', '/research.html#community',
     ])
     expect(wrapper.findAll('.wm-secondary a').map(a => a.text())).toEqual([
-      '因子查询', '衍生因子管理', '风格因子管理', '多因子分析', '研究组合分析',
+      '因子查询', '基础因子维护', '衍生因子管理', '风格因子管理', '多因子分析', '研究组合分析',
     ])
   })
 

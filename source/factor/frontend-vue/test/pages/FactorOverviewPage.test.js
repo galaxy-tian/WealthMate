@@ -16,7 +16,8 @@ vi.mock('echarts', () => {
 vi.mock('../../src/api', () => ({
   getFactorCategories: vi.fn().mockResolvedValue([
     { id: 'cat1', name: '费率类', children: [] },
-    { id: 'cat2', name: '规模类', children: [{ id: 'cat2-1', name: '子规模', children: [] }] }
+    { id: 'cat2', name: '规模类', children: [{ id: 'cat2-1', name: '子规模', children: [] }] },
+    { id: 'cat-5', name: '复合评分', children: [] }
   ]),
   getBaseFactors: vi.fn().mockResolvedValue({
     items: [
@@ -25,10 +26,10 @@ vi.mock('../../src/api', () => ({
     ]
   }),
   getDerivativeFactors: vi.fn().mockResolvedValue([
-    { id: 10, name: '5日动量因子' },
-    { id: 11, name: '20日波动率' }
+    { id: 10, name: '5日动量因子', categoryId: 'cat-5' },
+    { id: 11, name: '20日波动率', categoryId: 'cat-5' }
   ]),
-  getStyleFactors: vi.fn().mockResolvedValue([{ id: 20, name: '稳健风格因子' }]),
+  getStyleFactors: vi.fn().mockResolvedValue([{ id: 20, name: '稳健风格因子', categoryId: 'cat-5' }]),
   getFunds: vi.fn().mockResolvedValue([
     { fundCode: '000001', fundName: '测试基金A' },
     { fundCode: '000002', fundName: '测试基金B' }
@@ -60,6 +61,25 @@ describe('FactorOverviewPage 因子概览页', () => {
     await wrapper.vm.loadMeta()
     expect(wrapper.vm.treeData.length).toBe(3)
     expect(wrapper.vm.treeData.map(n => n.id)).toContain('base-root')
+  })
+
+  it('复合评分分类应归入衍生因子库，其下挂载属于该分类的衍生与风格因子', async () => {
+    const wrapper = factory()
+    await wrapper.vm.loadMeta()
+    // 基础因子库不再包含复合评分分类
+    expect(wrapper.vm.treeData[0].children.find(n => n.id === 'cat-5')).toBeUndefined()
+    const derivedRoot = wrapper.vm.treeData.find(n => n.id === 'derived-root')
+    const composite = derivedRoot.children.find(n => n.id === 'cat-5')
+    expect(composite).toBeTruthy()
+    expect(composite.children.map(n => n.name)).toEqual(['5日动量因子', '20日波动率', '稳健风格因子'])
+  })
+
+  it('分类节点默认展开，点击可收起再展开', async () => {
+    const wrapper = factory()
+    await wrapper.vm.loadMeta()
+    // 三个根节点与复合评分均为分支节点，默认全部展开
+    expect(wrapper.vm.expandedKeys).toContain('base-root')
+    expect(wrapper.vm.expandedKeys).toContain('cat-5')
   })
 
   it('loadMeta 应填充 5 个因子选项', async () => {
@@ -118,10 +138,13 @@ describe('FactorOverviewPage 因子概览页', () => {
     expect(wrapper.vm.page.page).toBe(1)
   })
 
-  it('openCreateDialog 应打开弹窗', () => {
+  it('创建因子与基础因子维护入口已迁移，本页不再提供', () => {
     const wrapper = factory()
-    wrapper.vm.openCreateDialog('derived')
-    expect(wrapper.vm.dialog.visible).toBe(true)
+    expect(wrapper.vm.openCreateDialog).toBeUndefined()
+    expect(wrapper.vm.dialog).toBeUndefined()
+    expect(wrapper.find('.factor-actions').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('基础因子维护')
+    expect(wrapper.text()).not.toContain('创建衍生因子')
   })
 
   it('chooseFactor 应设置基础因子 ID', async () => {
