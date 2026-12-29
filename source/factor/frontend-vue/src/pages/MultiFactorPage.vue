@@ -47,13 +47,19 @@
         <el-button type="primary" size="small" style="width:100%;margin-top:8px"
           :disabled="weightSum !== 100 || !modelFactors.length"
           @click="runBacktest" :loading="saving">运行回测</el-button>
-        <el-button link @click="savePool(false)" :loading="saving">保存建模池</el-button>
-        <div class="pool-summary" v-if="lastRun">
-          <strong>最近一次组合回测</strong>
-          <p>{{lastRun.series[0].dayKey}} 至 {{lastRun.series.at(-1).dayKey}}</p>
-          <p>{{lastRun.series.length}} 个有效日，组合收益 {{lastRun.returnPct}}%，超额 {{lastRun.excessPct}} 个百分点</p>
-          <p>{{ lastRun.items.map(m=> (perfData.find(x=>String(x.id)===String(m.id))?.name||m.id)+' '+m.weight+'%').join('、') }}</p>
-          <small>当日横截面百分位加权排序，前五分之一等权，取下一日收益。仅纳入次日数据完整的截面，不扣费用。</small>
+        <el-button size="small" style="width:100%;margin-top:8px" @click="savePool(false)" :loading="saving">保存建模池</el-button>
+        <div class="backtest-card" v-if="lastRun">
+          <div class="backtest-card-header">最近一次组合回测</div>
+          <div class="backtest-card-body">
+            <div class="backtest-date">{{lastRun.series[0].dayKey}} 至 {{lastRun.series.at(-1).dayKey}}</div>
+            <div class="backtest-metrics">
+              <span class="metric-tag">{{lastRun.series.length}} 个有效日</span>
+              <span class="metric-tag">组合收益 <strong :class="lastRun.returnPct >= 0 ? 'up' : 'down'">{{lastRun.returnPct}}%</strong></span>
+              <span class="metric-tag">超额 <strong :class="lastRun.excessPct >= 0 ? 'up' : 'down'">{{lastRun.excessPct}}</strong> 个百分点</span>
+            </div>
+            <div class="backtest-items">{{ lastRun.items.map(m=> (perfData.find(x=>String(x.id)===String(m.id))?.name||m.id)+' '+m.weight+'%').join('、') }}</div>
+            <div class="backtest-note">当日横截面百分位加权排序，前五分之一等权，取下一日收益。仅纳入次日数据完整的截面，不扣费用。</div>
+          </div>
         </div>
       </aside>
 
@@ -420,6 +426,63 @@ onBeforeUnmount(() => {
 .chart-card { min-width: 0; }
 .chart-title { margin-bottom: 12px; }
 .panel-section { border-top: 1px solid var(--rule); padding-top: 20px; }
+
+/* 回测结果卡片 */
+.backtest-card {
+  margin-top: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fafbfc;
+}
+.backtest-card-header {
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #5533b4, #4885bc);
+}
+.backtest-card-body {
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #444;
+}
+.backtest-date {
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: #333;
+}
+.backtest-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.metric-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #eef1f6;
+  font-size: 12px;
+  color: #555;
+}
+.metric-tag strong.up { color: #ce4448; }
+.metric-tag strong.down { color: #008168; }
+.backtest-items {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+.backtest-note {
+  font-size: 11px;
+  color: #999;
+  line-height: 1.5;
+  border-top: 1px solid #eee;
+  padding-top: 8px;
+  margin-top: 4px;
+}
 @media (max-width: 1050px) {
   .content-layout { flex-direction: column; }
   .model-pool, .chart-main { width: 100%; }

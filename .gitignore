@@ -5,3 +5,4 @@ source/factor/target/
 source/trade/target/
 source/factor/frontend-vue/node_modules/
 .atomcode/
+source/factor/frontend-vue/dist/
