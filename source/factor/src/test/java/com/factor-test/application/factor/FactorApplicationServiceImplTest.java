@@ -199,7 +199,7 @@ class FactorApplicationServiceImplTest {
 
         DerivativeFactor mockDerivative = new DerivativeFactor(
                 "d1", "derived_roe", "衍生ROE", "admin", LocalDateTime.now(),
-                "公式: f1*0.5+f2*0.5", "f1*0.5+f2*0.5", true, "cat-5"
+                "公式: f1*0.5+f2*0.5", "f1*0.5+f2*0.5", true
         );
 
         when(derivativeFactorRepository.save(any(DerivativeFactor.class))).thenReturn(mockDerivative);
@@ -236,7 +236,7 @@ class FactorApplicationServiceImplTest {
     void listDerivativeFactors_shouldReturnAll() {
         DerivativeFactor mockDerivative = new DerivativeFactor(
                 "d1", "derived_roe", "衍生ROE", "admin", LocalDateTime.now(),
-                "公式: ROE * 1.2", "ROE * 1.2", true, "cat-5"
+                "公式: ROE * 1.2", "ROE * 1.2", true
         );
         when(derivativeFactorRepository.findAll()).thenReturn(List.of(mockDerivative));
 
@@ -276,7 +276,7 @@ class FactorApplicationServiceImplTest {
         );
 
         StyleFactorDefinition mockStyle = new StyleFactorDefinition(
-                "s1", "成长风格", "admin", LocalDateTime.now(), "成长风格因子", true, "cat-5"
+                "s1", "成长风格", "admin", LocalDateTime.now(), "成长风格因子", true
         );
 
         when(styleFactorRepository.save(any(StyleFactorDefinition.class))).thenReturn(mockStyle);
@@ -311,7 +311,7 @@ class FactorApplicationServiceImplTest {
     @Test
     void listStyleFactors_shouldReturnAll() {
         StyleFactorDefinition mockStyle = new StyleFactorDefinition(
-                "s1", "成长风格", "admin", LocalDateTime.now(), "成长风格因子", true, "cat-5"
+                "s1", "成长风格", "admin", LocalDateTime.now(), "成长风格因子", true
         );
         when(styleFactorRepository.findAll()).thenReturn(List.of(mockStyle));
 

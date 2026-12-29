@@ -1,0 +1,2 @@
+# Preserve the original bytes checked by tools/files.sha256
+* -text

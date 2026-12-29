@@ -19,7 +19,7 @@ async function workspace(role = 'RESEARCHER') {
     ]
   })
   await router.push('/workspace/' + (role || 'RESEARCHER').toLowerCase() + '/factor-overview')
-  wrapper = mount(WorkspacePage, { global: { plugins: [router], stubs: { AiAssistantSidebar: true, AiFab: true } } })
+  wrapper = mount(WorkspacePage, { global: { plugins: [router], stubs: { ChatSidebar: true } } })
   await flushPromises()
 }
 
@@ -39,27 +39,18 @@ describe('研究工作台的因子导航', () => {
       '/research.html#progress', '/research.html#community',
     ])
     expect(wrapper.findAll('.wm-secondary a').map(a => a.text())).toEqual([
-      '因子查询', '基础因子管理', '衍生因子管理', '风格因子管理', '多因子分析', '研究组合分析',
+      '因子查询', '衍生因子管理', '风格因子管理', '多因子分析', '研究组合分析',
     ])
-  })
-
-  it('二级导航常驻顶栏下方，无需点开', async () => {
-    await workspace()
-    expect(wrapper.find('.wm-secondary').exists()).toBe(true)
-    expect(wrapper.find('.wm-drawer-toggle').exists()).toBe(false)
-    expect(wrapper.find('.wm-drawer').exists()).toBe(false)
   })
 
   it('切换二级导航时一级保留高亮，二级和网页标题跟随路由', async () => {
     await workspace()
-    const labels = wrapper.findAll('.wm-secondary a').map(a => a.text())
-    for (const [index, text] of labels.entries()) {
-      const link = wrapper.findAll('.wm-secondary a')[index]
+    for (const link of wrapper.findAll('.wm-secondary a')) {
       await link.trigger('click')
       await flushPromises()
       expect(wrapper.find('.wm-primary .is-current').text()).toBe('因子管理')
-      expect(wrapper.find('.wm-secondary [aria-current="page"]').text()).toBe(text)
-      expect(document.title).toBe(text + ' · 富伴WealthMate')
+      expect(wrapper.find('.wm-secondary [aria-current="page"]').text()).toBe(link.text())
+      expect(document.title).toBe(link.text() + ' · 富伴WealthMate')
     }
   })
 

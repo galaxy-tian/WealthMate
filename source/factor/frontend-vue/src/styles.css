@@ -4,9 +4,6 @@
   max-width: var(--wm-width, 1840px);
   margin: 0 auto;
   padding: 20px var(--wm-pad, 32px) 32px;
-  /* 页面总高度适配浏览器视口：顶栏 60 + 二级导航 48 + 内边距 52，超出部分主区内部滚动 */
-  height: calc(100dvh - 160px);
-  overflow-y: auto;
 }
 .panel-head, .factor-actions, .factor-filter-actions, .factor-actions-left, .factor-pagination {
   display: flex;

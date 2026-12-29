@@ -81,14 +81,14 @@ public final class TestDataFactory {
     public static DerivativeFactor aDerivativeFactor() {
         return new DerivativeFactor(
                 DEFAULT_DF_ID, "derived_roe", "衍生ROE", "admin",
-                LocalDateTime.now(), "公式: ROE * 1.2", "ROE * 1.2", true, "cat-5"
+                LocalDateTime.now(), "公式: ROE * 1.2", "ROE * 1.2", true
         );
     }
 
     public static DerivativeFactor aDerivativeFactor(String id, String name) {
         return new DerivativeFactor(
                 id, "code_" + id, name, "admin",
-                LocalDateTime.now(), "公式: " + name, name + "*1.0", true, "cat-5"
+                LocalDateTime.now(), "公式: " + name, name + "*1.0", true
         );
     }
 
@@ -119,7 +119,7 @@ public final class TestDataFactory {
     public static StyleFactorDefinition aStyleFactorDef() {
         return new StyleFactorDefinition(
                 DEFAULT_SF_ID, "成长风格", "admin",
-                LocalDateTime.now(), "成长风格因子", true, "cat-5"
+                LocalDateTime.now(), "成长风格因子", true
         );
     }
 

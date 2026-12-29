@@ -33,9 +33,6 @@ public class DerivativeFactorEntity {
     @Column(nullable = false)
     private boolean enabled = true;
 
-    @Column(name = "factor_category", length = 64)
-    private String categoryId;
-
     public DerivativeFactorEntity() {}
 
     public String getId() { return id; }
@@ -54,6 +51,4 @@ public class DerivativeFactorEntity {
     public void setFormula(String formula) { this.formula = formula; }
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
-    public String getCategoryId() { return categoryId; }
-    public void setCategoryId(String categoryId) { this.categoryId = categoryId; }
 }

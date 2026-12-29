@@ -10,7 +10,6 @@ public record DerivativeFactor(
         LocalDateTime createdAt,
         String description,
         String formula,
-        boolean enabled,
-        String categoryId
+        boolean enabled
 ) {
 }

@@ -1,22 +1,2 @@
-# ===== 运行时数据（含数据库文件、日志、本机凭据 local.json，绝不能上传）=====
-runtime/
-*.log
-
-# ===== 本工具配置目录 =====
-.atomcode/
-
-# ===== Maven 构建产物（可由 source/ 重新编译生成）=====
-source/fund/target/
-source/trade/target/
-source/factor/target/
-
-# ===== 前端依赖与构建产物 =====
-node_modules/
-dist/
-
-# ===== 操作系统 / 编辑器临时文件 =====
-Thumbs.db
-Desktop.ini
-.DS_Store
-*.swp
-*~
+# MySQL data, local credentials and logs created at startup
+/runtime/

@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS ua_factor_job (
 );
 -- Only ACTIVE definitions contribute to the current published results. Historical rows remain in ua_factor.
 CREATE OR REPLACE VIEW base_factor AS SELECT id,factor_code code,factor_name name,factor_category category_id,data_type,value_unit unit,calculation_frequency update_frequency,data_source,formula fetch_logic,status='ACTIVE' enabled,derivable,description,created_at,updated_at FROM ua_factor WHERE factor_type='BASE' AND status<>'ARCHIVED';
-CREATE OR REPLACE VIEW derivative_factor AS SELECT id,factor_code code,factor_name name,creator_name created_by,created_at,description,formula,status='ACTIVE' enabled,factor_category FROM ua_factor WHERE factor_type='DERIVED' AND status<>'ARCHIVED';
-CREATE OR REPLACE VIEW app_style AS SELECT id,factor_name name,creator_name created_by,created_at,description,status='ACTIVE' enabled,factor_category FROM ua_factor WHERE factor_type='STYLE' AND status<>'ARCHIVED';
+CREATE OR REPLACE VIEW derivative_factor AS SELECT id,factor_code code,factor_name name,creator_name created_by,created_at,description,formula,status='ACTIVE' enabled FROM ua_factor WHERE factor_type='DERIVED' AND status<>'ARCHIVED';
+CREATE OR REPLACE VIEW app_style AS SELECT id,factor_name name,creator_name created_by,created_at,description,status='ACTIVE' enabled FROM ua_factor WHERE factor_type='STYLE' AND status<>'ARCHIVED';
 CREATE OR REPLACE VIEW derived_factor AS SELECT id,factor_code,factor_name,description factor_desc,factor_category,normalization_method,missing_value_method,outlier_method,calculation_frequency,status,version,creator_id,creator_name,created_at create_time,updated_at update_time FROM ua_factor WHERE factor_type='DERIVED' AND status<>'ARCHIVED';
 CREATE OR REPLACE VIEW style_factor AS SELECT id,factor_code style_code,factor_name style_name,description style_desc,display_order,factor_id,weight,threshold_value,status,created_at,updated_at FROM ua_factor WHERE factor_type='STYLE' AND status<>'ARCHIVED';
 

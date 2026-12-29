@@ -32,7 +32,7 @@
                 <el-dropdown-item divided @click="visit('/research.html#institution')">机构服务</el-dropdown-item>
                 <el-dropdown-item @click="openDashboard">数据中心</el-dropdown-item>
                 <el-dropdown-item @click="visit('/research.html#help')">指标说明</el-dropdown-item>
-                <el-dropdown-item @click="aiVisible = true">智能助手</el-dropdown-item>
+                <el-dropdown-item @click="chatVisible = true">智能助手</el-dropdown-item>
                 <el-dropdown-item divided @click="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -41,9 +41,7 @@
       </div>
       <div v-if="navItems.length > 1" class="wm-secondary">
         <nav ref="secondary" aria-label="二级导航">
-          <RouterLink v-for="item in navItems" :key="item.key" :to="item.path"
-                     :aria-current="route.path.replace(/\/$/, '') === item.path ? 'page' : undefined"
-                     :class="{ 'is-current': route.path.replace(/\/$/, '') === item.path }">{{ item.label }}</RouterLink>
+          <RouterLink v-for="item in navItems" :key="item.key" :to="item.path">{{ item.label }}</RouterLink>
         </nav>
       </div>
     </header>
@@ -51,16 +49,14 @@
     <main class="workspace-main">
       <router-view />
     </main>
-    <AiAssistantSidebar :visible="aiVisible" @close="aiVisible = false" />
-    <AiFab :visible="aiVisible" :side="aiSide" @open="aiVisible = true" @side="aiSide = $event" />
+    <ChatSidebar :visible="chatVisible" @close="chatVisible = false" />
   </div>
 </template>
 
 <script setup>
 import { ref, watchPostEffect, reactive, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AiAssistantSidebar from '../components/AiAssistantSidebar.vue'
-import AiFab from '../components/AiFab.vue'
+import ChatSidebar from '../components/ChatSidebar.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -91,15 +87,13 @@ onMounted(() => {
   window.addEventListener('focus', refreshAccount)
 })
 onUnmounted(() => window.removeEventListener('focus', refreshAccount))
-const aiVisible = ref(false)
-const aiSide = ref('right')
+const chatVisible = ref(false)
 const secondary = ref(null)
 const rolePath = session?.account.userType.toLowerCase()
 const canManage = ['RESEARCHER', 'SYSTEM_ADMIN'].includes(session?.account.userType)
 
 const navItems = [
   { key: 'factor-overview', label: '因子查询' },
-  { key: 'base-factor', label: '基础因子管理', management: true },
   { key: 'derived-factor', label: '衍生因子管理', management: true },
   { key: 'style-factor', label: '风格因子管理', management: true },
   { key: 'multi-factor', label: '多因子分析' },
