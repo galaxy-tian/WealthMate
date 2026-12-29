@@ -21,7 +21,6 @@ public class ResearchActivityController {
     private final AuthService auth;
     private final JdbcTemplate db;
     private final ObjectMapper json;
-    private static final Set<String> CATEGORIES = Set.of("基金分析","筛选策略","组合讨论","研究问答");
 
     public ResearchActivityController(AuthService auth,JdbcTemplate db,ObjectMapper json) {
         this.auth=auth; this.db=db; this.json=json;
@@ -106,22 +105,6 @@ public class ResearchActivityController {
         data.put("comparisons",stored(u,false));
         data.put("recent",db.queryForList("SELECT fund_id FROM user_recent_fund_view WHERE user_id=? ORDER BY view_time DESC,view_id DESC LIMIT 50",Long.class,u));
         data.put("imported",db.queryForObject("SELECT COUNT(*) FROM ua_research_import WHERE user_id=?",Integer.class,u)>0);
-        data.put("notes",db.queryForList("""
-                SELECT CAST(p.post_id AS CHAR) AS `key`, p.title,p.category cat,p.content body,IFNULL(p.tags,'') labels,
-                  p.related_fund_id fund,p.user_id authorId,COALESCE(a.display_name,a.username) author,
-                  (p.user_id=?) mine,(p.status='DRAFT') draft,UNIX_TIMESTAMP(p.updated_time)*1000 AS `time`,
-                  (SELECT COUNT(*) FROM community_like l WHERE l.target_id=p.post_id AND l.target_type='POST') likes
-                FROM community_post p JOIN ua_user a ON a.id=p.user_id
-                WHERE p.status='PUBLISHED' OR (p.status='DRAFT' AND p.user_id=?) ORDER BY p.updated_time DESC,p.post_id DESC
-                """,u,u));
-        data.put("comments",db.queryForList("""
-                SELECT CAST(c.post_id AS CHAR) AS `key`, c.content AS `text`, (c.user_id=?) mine,
-                    COALESCE(a.display_name,a.username) author,UNIX_TIMESTAMP(c.created_time)*1000 AS `time`
-                FROM community_comment c JOIN ua_user a ON a.id=c.user_id JOIN community_post p ON p.post_id=c.post_id
-                WHERE p.status='PUBLISHED' AND c.status='ACTIVE' ORDER BY c.comment_id
-                """,u));
-        data.put("likes",db.queryForList("SELECT target_id FROM community_like WHERE target_type='POST' AND user_id=?",String.class,u));
-        data.put("following",db.queryForList("SELECT author_id FROM community_author_follow WHERE user_id=?",Long.class,u));
         db.query("SELECT document,revision FROM ua_research_draft WHERE user_id=?",rs->{
             data.put("draft",parse(rs.getString(1)));data.put("draftRevision",rs.getLong(2));
         },u);
@@ -198,55 +181,6 @@ public class ResearchActivityController {
         check(count==1,"该记录已删除或不可访问");
         return ApiResponse.ok(null);
     }
-    @PostMapping("/community/{action}")
-    @Transactional
-    public ApiResponse<String> community(@RequestHeader("Authorization") String h,@PathVariable("action")String action,@RequestBody JsonNode b){
-        long u=actor(h,false),id=b.path("key").asLong();
-        lock(u);
-        if("post".equals(action)){
-            String title=val(b,"title",1,70),cat=val(b,"cat",1,30);
-            boolean draft=b.path("draft").asBoolean();
-            String body=val(b,"body",draft?0:1,3000), labels=val(b,"labels",0,80);
-            Long fund=b.path("fund").asLong()>0?b.path("fund").asLong():null;
-            check(CATEGORIES.contains(cat) && (fund==null || activeFund(fund)),"分类或关联基金无效");
-            if(id==0){
-                db.update("""
-                        INSERT INTO community_post(user_id,author_id,title,content,category,tags,related_fund_id,status)
-                        VALUES(?,?,?,?,?,?,?,?)
-                        """,u,u,title,body,cat,labels,fund,draft?"DRAFT":"PUBLISHED");
-                id=db.queryForObject("SELECT LAST_INSERT_ID()",Long.class);
-            } else {
-                check(db.update("""
-                        UPDATE community_post SET title=?,content=?,category=?,tags=?,related_fund_id=?,status=?,updated_time=NOW()
-                        WHERE post_id=? AND user_id=?
-                        """,title,body,cat,labels,fund,draft?"DRAFT":"PUBLISHED",id,u)==1,"只能修改本人的帖子");
-            }
-        } else if("follow".equals(action)){
-            check(id!=u && db.queryForObject("SELECT COUNT(*) FROM community_post WHERE user_id=? AND status='PUBLISHED'",Integer.class,id)>0,"请选择已发布内容的其他作者");
-            if(b.path("enabled").asBoolean())db.update("INSERT IGNORE INTO community_author_follow(user_id,author_id) VALUES(?,?)",u,id);
-            else db.update("DELETE FROM community_author_follow WHERE user_id=? AND author_id=?",u,id);
-        } else {
-            check(!db.queryForList("SELECT post_id FROM community_post WHERE post_id=? AND status='PUBLISHED' FOR UPDATE",id).isEmpty(),"帖子不可见");
-            switch(action){
-                case "like" -> {
-                    db.update("DELETE FROM community_like WHERE user_id=? AND target_id=? AND target_type='POST'",u,id);
-                    if(b.path("enabled").asBoolean())db.update("INSERT INTO community_like(user_id,target_id,target_type) VALUES(?,?,'POST')",u,id);
-                    db.update("UPDATE community_post SET like_count=(SELECT COUNT(*) FROM community_like WHERE target_type='POST' AND target_id=?) WHERE post_id=?",id,id);
-                }
-                case "comment" -> {
-                    db.update("INSERT INTO community_comment(user_id,post_id,content,status) VALUES(?,?,?,'ACTIVE')",u,id,val(b,"text",1,300));
-                    db.update("UPDATE community_post SET comment_count=comment_count+1 WHERE post_id=?",id);
-                }
-                case "view" -> {
-                    db.update("INSERT INTO community_post_view(user_id,post_id) VALUES(?,?)",u,id);
-                    db.update("UPDATE community_post SET view_count=view_count+1 WHERE post_id=?",id);
-                }
-                default -> throw new BusinessException(400,"操作不可用");
-            }
-        }
-        return ApiResponse.ok(String.valueOf(id));
-    }
-
     private ObjectNode document(JsonNode b,boolean published) {
         List<Long> ids=selected(b,5);
         ObjectNode doc=json.createObjectNode().put("title",val(b,"title",published?2:0,40))

@@ -96,9 +96,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/health", "/api/v1/db-check").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html", "/webjars/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/funds/**", "/api/v1/managers/**", "/api/v1/companies/**", "/api/v1/tags/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/community/posts", "/api/v1/community/featured",
-                                "/api/v1/community/posts/*", "/api/v1/community/posts/*/comments",
-                                "/api/v1/community/authors/**", "/api/v1/community/tags", "/api/v1/community/categories").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

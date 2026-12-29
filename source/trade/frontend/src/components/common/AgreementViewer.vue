@@ -3,7 +3,7 @@
     <div class="agreement-viewer__header">
       <div>
         <strong>{{ title || '协议内容' }}</strong>
-        <span>{{ version ? `版本 ${version}` : readonly ? '已签署协议正文' : '请完整阅读后再签署' }}</span>
+        <span>{{ readonly ? '已签署协议正文' : '请完整阅读后再签署' }}</span>
       </div>
       <slot name="extra" />
     </div>

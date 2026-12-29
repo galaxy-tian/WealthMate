@@ -41,9 +41,7 @@
       <el-table-column label="标准化" width="130">
         <template #default="{ row }">{{ normalizationMethodText(row.normalizationMethod) }}</template>
       </el-table-column>
-      <el-table-column label="版本" width="80">
-        <template #default="{ row }">V{{ row.version || 1 }}</template>
-      </el-table-column>
+      
       <el-table-column label="最近计算" width="150">
         <template #default="{ row }">{{ formatDateTimeMinute(row.latestCalculatedAt) }}</template>
       </el-table-column>

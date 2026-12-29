@@ -60,9 +60,7 @@
             <el-tag :type="strategyStatusType(row.status)" effect="light">{{ strategyStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="版本" width="90">
-          <template #default="{ row }">第 {{ row.version || 1 }} 版</template>
-        </el-table-column>
+        
         <el-table-column label="创建人" width="120">
           <template #default="{ row }">{{ cleanText(row.creatorName) || '-' }}</template>
         </el-table-column>

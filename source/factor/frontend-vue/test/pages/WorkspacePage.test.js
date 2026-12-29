@@ -33,10 +33,10 @@ describe('研究工作台的因子导航', () => {
   it('复用研究一级菜单与原有五个因子页面，保留原顺序', async () => {
     await workspace()
     const primary = wrapper.findAll('.wm-primary a')
-    expect(primary.map(a => a.text())).toEqual(['首页', '基金研究', '因子管理', '研究成果跟踪', '研究社区'])
+    expect(primary.map(a => a.text())).toEqual(['首页', '基金研究', '因子管理', '研究成果跟踪', '投后跟踪'])
     expect(primary.map(a => a.attributes('href'))).toEqual([
       '/research.html', '/research.html#funds', '/quant/workspace/researcher/factor-overview',
-      '/research.html#progress', '/research.html#community',
+      '/research.html#progress', '/research.html#monitor',
     ])
     expect(wrapper.findAll('.wm-secondary a').map(a => a.text())).toEqual([
       '因子查询', '衍生因子管理', '风格因子管理', '多因子分析', '研究组合分析',

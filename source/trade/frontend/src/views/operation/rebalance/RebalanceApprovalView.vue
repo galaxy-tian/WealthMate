@@ -365,7 +365,7 @@
           <el-descriptions-item label="触发原因" :span="2">{{ rebalanceReasonText(approvalTargets[0].triggerReason) }}</el-descriptions-item>
         </el-descriptions>
         <div v-for="task in approvalTargets" :key="task.taskId">
-          <strong>{{ task.taskNo }} · 送审版本 {{ task.revision ? 'V'+task.revision : '未登记，请重新发起' }} · {{task.operatorName}}</strong>
+          <strong>{{ task.taskNo }} · {{ task.revision ? '已送审' : '未登记，请重新发起' }} · {{task.operatorName}}</strong>
           <el-table :data="task.details" max-height="240" stripe>
             <el-table-column prop="fundName" label="基金" min-width="150" />
             <el-table-column label="原权重"><template #default="{row}">{{formatWeight(row.oldWeight)}}</template></el-table-column>

@@ -1,0 +1,25 @@
+import {api,assert} from './v4-api.mjs'
+import {interval,overlap} from '../web/analysis.mjs'
+const m=interval([{daily:[0,5,10]},{daily:[0,10,0],weight:50},{daily:[0,0,20],weight:50}],1,2)
+assert.ok(Math.abs(m.ret-15.5)<1e-9)
+assert.deepEqual(m.parts,[5,10.5])
+assert.equal(interval([{daily:[0,0]}],0,2).sharpe,null)
+assert.equal(overlap({ids:[1,2]},{ids:[2,3]},()=>50),50)
+const r=(...args)=>api('research',...args),key='verify'+Date.now(),base='/api/me/simulations/'+key
+const {funds}=await r('/fund-api/market')
+const p={revision:0,ids:funds.slice(0,4).map(x=>x.id),weights:null,name:'组合验收'}
+await r(base,p,'PUT')
+await r(base,{...p,revision:1,name:'组合调整',weights:[10,25,30,35]},'PUT')
+const history=await r(base+'/history')
+assert.equal(history.length,2)
+assert.deepEqual(history[0].weights,[10,25,30,35])
+assert.equal(history[1].weights,null)
+assert.equal(history[1].name,p.name)
+await r(base+'/archive',{revision:1,archived:true},'PUT',409)
+await api('client',base+'/history',null,'GET',403)
+assert((await r(base+'/archive',{revision:2,archived:true},'PUT')).archived)
+await r(base,{...p,revision:2},'PUT',400)
+await r('/quant-api/publish',{key,revision:2,requestId:key},'POST',400)
+assert(!(await r(base+'/archive',{revision:2,archived:false},'PUT')).archived)
+await r(base+'?revision=2',null,'DELETE')
+console.log('PASS calculations, snapshots, archive, restore, conflict, publication guard, ownership')

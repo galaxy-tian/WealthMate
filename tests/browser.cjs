@@ -1,13 +1,13 @@
 // Run on the isolated course fixtures after regression.mjs.
 // The flow under test is: unified login -> four role landing pages -> contextual screens and state change.
-const {chromium}=require(process.cwd()+'/source/trade/frontend/node_modules/playwright')
+const {chromium}=require(process.env.WM_PLAYWRIGHT||process.cwd()+'/source/trade/frontend/node_modules/playwright')
 const path=require('path'),fs=require('fs')
 const base='http://127.0.0.1:5186'
 const pathOut=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'WealthMate-ui-'))
 console.log('浏览器验收记录',pathOut)
 const errors=[]
 ;(async()=>{
- const b=await chromium.launch({headless:true})
+ const b=await chromium.launch({headless:true,executablePath:process.env.WM_CHROME||undefined})
  try{
  for (const [role,label] of Object.entries({trader:'运营管理',admin:'审核管理',client:'投资服务',research:'研究分析'})){
  const p=await b.newPage({viewport:{width:1440,height:900}})
@@ -49,7 +49,8 @@ const errors=[]
    await go('/operation/strategies/create','create')
    await p.getByText('从研究组合导入',{exact:true}).click()
    await p.locator('.el-dialog:visible').waitFor()
-   if(await p.getByRole('button',{name:'导入',exact:true}).count())await p.getByRole('button',{name:'导入',exact:true}).first().click()
+   // Pin check.mjs's allocation. The post-review test also sends a newer, different allocation.
+   await p.locator('.el-dialog:visible tr').filter({hasText:'富伴 · 均衡优选'}).first().getByRole('button',{name:'导入',exact:true}).click()
    await p.locator('.el-dialog:visible').waitFor({state:'hidden'})
    const readRatios=async name=>p.locator('.operation-card').filter({has:p.getByText(name,{exact:true})}).locator('tbody tr').evaluateAll(rows=>rows.map(row=>Number(row.querySelector('input[role=spinbutton]')?.value)))
    const groups=await readRatios('大类资产配置')
@@ -58,7 +59,7 @@ const errors=[]
    if(groups.length!==3 || groups.slice().sort((a,b)=>a-b).join(',')!=='16,38,46'||weights.join(',')!=='16,18,24,22,20')throw Error('import weights mismatch '+JSON.stringify([groups,weights]))
    await check('import')
    await go('/operation/products/1/rules','rule')
-   await p.getByText('版本对比',{exact:true}).click()
+   await p.getByText('规则对比',{exact:true}).click()
    await p.locator('.el-dialog:visible').waitFor()
  } else if(role==='admin'){
   await go('/operation/products/approvals','approve')

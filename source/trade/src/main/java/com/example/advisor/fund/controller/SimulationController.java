@@ -55,10 +55,10 @@ public class SimulationController {
     private List<ObjectNode> read(long user, Long portfolio) {
         Map<Long, ObjectNode> results = new LinkedHashMap<>();
         String sql = """
-                SELECT p.id, p.name, s.client_key, s.revision, s.equal_weight,
-                       UNIX_TIMESTAMP(p.updated_at) * 1000 AS modified_ms, i.fund_id, i.weight
+                SELECT p.id, p.name, EXISTS(SELECT 1 FROM wm_portfolio_archive a WHERE a.pid=p.id) archived, EXISTS(SELECT 1 FROM wm_publication w WHERE w.portfolio_id=p.id AND w.revision=s.revision) published, EXISTS(SELECT 1 FROM wm_publication w WHERE w.portfolio_id=p.id) delivered, s.client_key, s.revision, s.equal_weight,
+                       UNIX_TIMESTAMP(p.updated_at) * 1000 AS modified_ms, i.fund_id, i.weight,m.reasons,m.event_id,m.source_key
                 """ + OWNED + """
-                LEFT JOIN ua_portfolio_item i ON i.portfolio_id = p.id
+                LEFT JOIN wm_team_plan m ON m.pid=p.id AND m.rev=s.revision LEFT JOIN ua_portfolio_item i ON i.portfolio_id = p.id
                 WHERE s.owner_id = ? AND p.portfolio_type = 'SIMULATION'
                 """ + (portfolio == null ? "" : " AND p.id = ? ") + """
                 ORDER BY p.updated_at DESC, p.id DESC, i.sort_no, i.id
@@ -70,10 +70,17 @@ public class SimulationController {
                 item = JsonNodeFactory.instance.objectNode();
                 item.put("key", rs.getString("client_key"));
                 item.put("portfolioId",id);
+                item.put("archived",rs.getBoolean("archived"));
+                item.put("published",rs.getBoolean("published"));
+                item.put("delivered",rs.getBoolean("delivered"));
                 item.put("revision", rs.getLong("revision"));
                 item.put("name", rs.getString("name"));
                 item.put("time", rs.getLong("modified_ms"));
                 item.putArray("ids");
+                if(rs.getString("reasons")!=null)try{
+                    item.set("reasons",new com.fasterxml.jackson.databind.ObjectMapper().readTree(rs.getString("reasons")));
+                }catch(java.io.IOException e){throw new IllegalStateException(e);}
+                if(rs.getObject("event_id")!=null)item.putObject("origin").put("event",rs.getLong("event_id")).put("ref",rs.getString("source_key"));
                 if (rs.getBoolean("equal_weight")) item.putNull("weights");
                 else item.putArray("weights");
                 results.put(id, item);
@@ -99,6 +106,54 @@ public class SimulationController {
                 """, Long.class, user, key, revision);
         if (ids.isEmpty()) throw conflict();
         return ids.get(0);
+    }
+
+    private void editable(long id) {
+        check(db.queryForList("SELECT pid FROM wm_portfolio_archive WHERE pid=? FOR UPDATE",Long.class,id).isEmpty(),
+              "请先恢复已归档的组合");
+    }
+
+    private void remember(ObjectNode p) {
+        db.update("INSERT INTO wm_portfolio_journal(pid,rev,snapshot) VALUES(?,?,?) ON DUPLICATE KEY UPDATE pid=pid",
+          p.get("portfolioId").asLong(),p.get("revision").asLong(),p.toString());
+    }
+
+    @PutMapping("/{key}/archive")
+    @Transactional
+    public ApiResponse<ObjectNode> archive(@RequestHeader("Authorization") String header,
+                           @PathVariable("key") String key,@RequestBody JsonNode body) {
+        long user=owner(header);
+        checkKey(key);
+        check(body.path("archived").isBoolean(),"缺少归档状态");
+        long id=lock(user,key,body.path("revision").asLong(-1));
+        if(body.path("archived").asBoolean())
+            db.update("INSERT IGNORE INTO wm_portfolio_archive(pid) VALUES(?)",id);
+        else db.update("DELETE FROM wm_portfolio_archive WHERE pid=?",id);
+        return ApiResponse.ok(read(user,id).getFirst());
+    }
+
+    @GetMapping("/{key}/history")
+    @Transactional(readOnly=true)
+    public ApiResponse<List<ObjectNode>> history(@RequestHeader("Authorization") String header,
+                                         @PathVariable("key") String key) throws java.io.IOException {
+        long user=owner(header);
+        checkKey(key);
+        var ids=db.queryForList("SELECT p.id "+OWNED+" WHERE s.owner_id=? AND BINARY s.client_key=?",Long.class,user,key);
+        check(ids.size()==1,"未找到组合");
+        long id=ids.getFirst();
+        var current=read(user,id).getFirst();
+        var result=new ArrayList<ObjectNode>();
+        result.add(current);
+        var mapper=new com.fasterxml.jackson.databind.ObjectMapper();
+        for(var row:db.queryForList("""
+                SELECT j.snapshot, w.digest FROM wm_portfolio_journal j
+                LEFT JOIN wm_publication w ON w.portfolio_id=j.pid AND w.revision=j.rev
+                WHERE j.pid=? AND j.rev<? ORDER BY j.rev DESC
+                """,id,current.get("revision").asLong())){
+            var snap=(ObjectNode)mapper.readTree(row.get("snapshot").toString());
+            result.add(snap.put("published",row.get("digest")!=null));
+        }
+        return ApiResponse.ok(result);
     }
 
     @PutMapping("/{key}")
@@ -163,6 +218,8 @@ public class SimulationController {
             }
         } else {
             id = lock(user, key, revision);
+            editable(id);
+            remember(read(user,id).getFirst());
             db.update("UPDATE ua_portfolio SET name=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=?",
                     name, id, user);
             db.update("UPDATE ua_simulation SET revision=revision+1, equal_weight=? WHERE portfolio_id=?", equal, id);
@@ -174,6 +231,7 @@ public class SimulationController {
                 INSERT INTO ua_portfolio_item(portfolio_id, fund_id, weight, sort_no, add_source)
                 VALUES(?, ?, ?, ?, 'WEALTHMATE')
                 """, items);
+        TeamController.storePlan(db,id,revision+1,ids,weights,body);
         return ApiResponse.ok(read(user, id).get(0));
     }
 
@@ -185,6 +243,7 @@ public class SimulationController {
         checkKey(key); checkKey(request);
         long revision=body.path("revision").asLong(-1);
         long id=lock(user,key,revision);
+        editable(id);
         var book=new com.unified.flow.FlowBook(db);
         var previous=db.queryForList("SELECT digest,portfolio_id,revision FROM wm_publication WHERE publisher=? AND (request_id=? OR (portfolio_id=? AND revision=?)) FOR UPDATE",user,request,id,revision);
         if(!previous.isEmpty()){
@@ -228,6 +287,9 @@ public class SimulationController {
         checkKey(key);
         check(revision.matches("[1-9][0-9]{0,17}"), "删除时请提供当前组合版本");
         long id = lock(user, key, Long.parseLong(revision));
+        editable(id);
+        check(!read(user,id).getFirst().path("delivered").asBoolean(),"已交接的组合请使用归档功能");
+        db.update("DELETE FROM wm_portfolio_journal WHERE pid=?",id);
         db.update("DELETE FROM ua_portfolio WHERE id=? AND owner_id=? AND portfolio_type='SIMULATION'", id, user);
         return ApiResponse.ok(null);
     }

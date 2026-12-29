@@ -8,7 +8,7 @@
           <a href="/research.html#funds">基金研究</a>
           <RouterLink :to="navItems[0].path" class="is-current" aria-current="page">因子管理</RouterLink>
           <a href="/research.html#progress">研究成果跟踪</a>
-          <a href="/research.html#community">研究社区</a>
+          <a href="/research.html#monitor">投后跟踪</a>
         </nav>
         <div class="wm-actions">
           <a class="wm-icon" href="/research.html#search" aria-label="全局搜索" title="全局搜索">
@@ -28,7 +28,6 @@
                 <el-dropdown-item divided @click="visit('/research/me?from=factor')">个人中心</el-dropdown-item>
                 <el-dropdown-item @click="visit('/research.html#research')">我的研究</el-dropdown-item>
                 <el-dropdown-item @click="visit('/research.html#recent')">最近浏览</el-dropdown-item>
-                <el-dropdown-item @click="visit('/research.html#mine')">我的社区</el-dropdown-item>
                 <el-dropdown-item divided @click="visit('/research.html#institution')">机构服务</el-dropdown-item>
                 <el-dropdown-item @click="openDashboard">数据中心</el-dropdown-item>
                 <el-dropdown-item @click="visit('/research.html#help')">指标说明</el-dropdown-item>

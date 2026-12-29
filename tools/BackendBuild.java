@@ -39,7 +39,7 @@ class BackendBuild {
             files.setLocationFromPaths(StandardLocation.CLASS_OUTPUT, List.of(dest));
             files.setLocationFromPaths(StandardLocation.CLASS_PATH, dependencies);
             files.setLocationFromPaths(StandardLocation.ANNOTATION_PROCESSOR_PATH, List.of(lombok));
-            var options = List.of("--release", module.equals("fund") ? "17" : "21", "-parameters", "-encoding", "UTF-8","-proc:full");
+            var options = List.of("-source","21","-target","21", "-parameters", "-encoding", "UTF-8","-proc:full");
             boolean ok = compiler.getTask(null,files,null,options,null,files.getJavaFileObjectsFromPaths(sources)).call();
             require(ok, "Compilation failed: " + module);
         }

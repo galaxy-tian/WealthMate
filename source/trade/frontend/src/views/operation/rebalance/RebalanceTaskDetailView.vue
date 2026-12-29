@@ -26,7 +26,7 @@
     <el-card class="operation-card" shadow="never">
       <el-descriptions :column="4" border>
         <el-descriptions-item label="关联策略" :span="2">{{ detail?.strategyName || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="最近送审">{{ detail?.revision ? `第 ${detail.revision} 版` : '暂无版本' }}</el-descriptions-item>
+        <el-descriptions-item label="最近送审">{{ detail?.revision ? '已登记' : '尚未登记' }}</el-descriptions-item>
         <el-descriptions-item label="触发来源">{{ rebalanceModeText(detail?.sourceType) }}</el-descriptions-item>
         <el-descriptions-item :label="single ? '总资产' : '可调资产'">¥{{ formatMoney(detail?.totalAsset) }}</el-descriptions-item>
         <el-descriptions-item label="预计买入">¥{{ formatMoney(detail?.estimatedBuyAmount) }}</el-descriptions-item>
@@ -58,9 +58,7 @@
     <el-card v-if="logs.length" shadow="never" class="operation-card">
       <template #header>审批记录</template>
       <el-table :data="logs" stripe>
-        <el-table-column label="版本" width="128">
-          <template #default="{ row }">{{ row.approvalRole?.replace(/V(\d+)/i, '第 $1 版') || '—' }}</template>
-        </el-table-column>
+        
         <el-table-column label="操作人" prop="approverName" width="110" />
         <el-table-column label="时间" width="180"><template #default="{row}">{{formatDateTimeMinute(row.approvalTime)}}</template></el-table-column>
         <el-table-column label="结果" width="105"><template #default="{row}">{{row.approvalResult==='SUBMIT'?'已送审':rebalanceTaskStatusText(row.approvalResult)}}</template></el-table-column>

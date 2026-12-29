@@ -1,0 +1,78 @@
+.pf-index{font-variant-numeric:tabular-nums}
+.pf-summary{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0 24px;border-block:1px solid var(--line)}
+.pf-index .heading{border:0;padding-bottom:16px}
+.pf-summary button{display:grid;grid-template-columns:auto 1fr;justify-items:start;gap:4px 12px;color:var(--sub);border-left:1px solid var(--line);padding:0 24px;position:relative}
+.pf-summary button:first-child{padding-left:0;border:0}
+.pf-summary b{grid-row:2;font-size:32px;line-height:40px;font-weight:600;color:var(--ink)}
+.pf-summary button:hover,.pf-summary .on,.pf-summary button:hover b,.pf-summary .on b{color:var(--purple);text-decoration:none}
+.pf-summary svg{width:16px;transform:rotate(-90deg);opacity:0;transition:opacity .2s,transform .2s}
+.pf-summary button:hover svg,.pf-summary button.on svg{transform:translateX(-4px) rotate(-90deg);opacity:.7}
+.pf-index .bar{flex-wrap:wrap;margin:16px 0;gap:12px}
+.pf-outline{border:1px solid #cfc2e9;padding:0 16px;height:36px}
+.pf-table th button{font-size:inherit}
+.pf-name{display:grid;gap:4px;justify-items:start}
+.pf-name .fund{padding:0;color:var(--ink);font-size:15px;font-weight:550}
+.pf-name .fund:hover{color:var(--purple)}
+.pf-name small{font-size:12px;color:var(--sub)}
+.pf-table td{padding-block:16px}
+.pf-table tr:has(input:checked) td{background:#f8f6fd}
+.pf-spark{position:relative;width:clamp(96px,10vw,180px);cursor:crosshair}
+.pf-spark svg{display:block;width:100%}
+.pf-spark small{position:absolute;top:80%;background:white;border:1px solid var(--line);box-shadow:0 2px 8px #33184d12;left:0;z-index:1;padding:4px 8px;pointer-events:none}
+.pf-remind{display:block;color:#9b6417;font-size:12px;padding:2px 0 0 12px}
+.pf-state:before{display:inline-block;content:'';background:#7750bd;width:6px;height:6px;margin:0 8px 2px 0;border-radius:50%}
+.pf-state.s2:before{background:#43889e}.pf-state.s4:before{background:#9692a4}
+.pf-menu{display:grid;gap:8px}
+.pf-menu button{justify-content:flex-start;padding:12px;border-bottom:1px solid var(--line)}
+.pf-menu button:hover{background:var(--faint);text-decoration:none}
+.pf-log{padding:16px 0;border-bottom:1px solid var(--line)}
+.pf-log summary{cursor:pointer;padding:4px 0 12px;color:var(--purple)}
+.pf-log td:last-child{white-space:normal;min-width:180px}
+.pf-crumb{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:13px;color:#9992ae}
+.pf-crumb button,.pf-crumb select{color:var(--sub);font-size:13px;min-height:24px;padding:0;border:0}
+.pf-crumb button:last-child:not(:first-child){margin-left:auto;color:var(--purple)}
+.pf-crumb select{max-width:44%;color:var(--ink)}
+main[data-page="0"] .wm-context{margin:0;padding:4px 0;font-size:13px;min-height:28px}
+main[data-page="0"] .metrics{padding:16px 0 20px;grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.pf-summary{grid-template-columns:repeat(2,1fr);gap:16px}.pf-summary button:nth-child(odd){border:0;padding:0}.pf-summary b{font-size:24px}.pf-crumb{gap:8px}main[data-page="0"] .metrics{grid-template-columns:repeat(2,1fr)}}
+.pf-table th:last-child{text-align:right;padding-right:32px}
+.ex-chart .ex-main{height:clamp(360px,43vh,548px);touch-action:pan-y}
+.ex-chart:fullscreen{background:white;padding:24px;overflow:auto;display:flex;flex-direction:column}
+.ex-chart:fullscreen .ex-main{flex:1}
+.ex-chart .ex-tools button[data-zoom=box],.ex-chart .ex-tools button[data-zoom=brush]{font-size:14px;min-width:68px}
+.ex-chart .ex-tools button[aria-pressed=true]{color:white;background:var(--purple)}
+.ex-chart .ex-dist{position:absolute;margin:0;z-index:5;background:#fff;border:1px solid #d7d2e5;box-shadow:0 8px 32px #26134717,0 2px 8px #2a185709;padding:12px 16px;border-radius:3px;cursor:default;animation:none;opacity:0;transform:translateY(8px) scale(.95);transition:opacity .16s,transform .22s cubic-bezier(.22,.75,.25,1);pointer-events:none}
+.ex-chart .ex-dist.shown{opacity:1;transform:none;pointer-events:auto}
+.pf-cap,.pf-end,.pf-info>div,.pf-info .pf-parts span{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pf-cap h3{font-size:16px;line-height:24px;margin:0 auto 0 0}
+.pf-cap button{font-size:13px;padding:0 4px;line-height:24px}
+.pf-cap button[aria-pressed=true]{background:#f4f0ff}
+.pf-cap button:last-child{font-size:20px;color:var(--sub)}
+.pf-sub{font-size:12px;line-height:20px;color:var(--sub);margin:4px 0}
+.pf-sub .ex-date{float:right}
+.ex-chart svg.pf-boxes{height:auto;width:100%;max-height:160px;overflow:visible}
+.pf-boxes g[data-box]{outline:none;cursor:crosshair}
+.pf-boxes .hot .pf-hit,.pf-boxes [data-box]:focus .pf-hit{fill:var(--c);fill-opacity:.055}
+.pf-boxes .hot text{fill:var(--c);font-weight:600}
+.pf-boxes .pf-body{pointer-events:none}
+.pf-boxes .ex-out{cursor:pointer}
+.pf-info{font-size:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);min-height:72px}
+.pf-info>div>b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pf-info>div>span{white-space:nowrap}
+.pf-five{margin-top:4px;color:var(--sub)}
+.pf-five span{text-align:right}
+.pf-five span:first-child{text-align:left}
+.pf-five b{display:block}
+.pf-five span:nth-child(3) b{color:var(--purple)}
+.pf-info .pf-parts{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;max-height:80px;overflow:auto}
+.pf-info .pf-parts span{font-size:12px;white-space:normal}
+.pf-sum{color:var(--sub);font-size:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.pf-end{justify-content:flex-end;gap:16px;margin-top:4px}
+.pf-end button{font-size:13px;padding:0;line-height:24px}
+.pf-end button:first-child{margin-right:auto}
+.pf-brush{position:absolute;pointer-events:none;top:12px;bottom:32px;border-inline:1px solid var(--purple);background:#7041cb18}
+@keyframes pf-open{from{transform:scaleY(.04);opacity:.3}to{transform:scaleY(1);opacity:1}}
+@media(prefers-reduced-motion:no-preference){.ex-dist.shown .pf-body{animation:pf-open .25s cubic-bezier(.2,.7,.25,1) backwards}}
+@media(prefers-reduced-motion:reduce){.ex-chart .ex-dist{transition:none}}
+@media(max-width:550px){.ex-chart .ex-dist{padding:8px}.pf-five,.pf-info>div{gap:2px;font-size:10px}.pf-sum{font-size:10px}.pf-end{gap:8px}.pf-end button{font-size:12px}.pf-info .pf-parts{grid-template-columns:1fr}.ex-chart:fullscreen{padding:8px}}
+

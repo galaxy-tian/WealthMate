@@ -1,5 +1,5 @@
 // Run from V4 on the isolated "node start.mjs --test" gateway, no regression fixtures needed.
-const {chromium}=require(process.cwd()+'/source/trade/frontend/node_modules/playwright')
+const {chromium}=require(process.env.WM_PLAYWRIGHT||process.cwd()+'/source/trade/frontend/node_modules/playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'), path=require('node:path')
 const base='http://127.0.0.1:5186'
@@ -132,7 +132,7 @@ async function verify(browser,role){
 }
 ;(async()=>{
  console.log(folder)
- const browser=await chromium.launch({headless:true})
+ const browser=await chromium.launch({headless:true,executablePath:process.env.WM_CHROME||undefined})
  try{await Promise.all(Object.keys(roles).map(role=>verify(browser,role)))}finally{await browser.close()}
  console.log('issues',errors.length,JSON.stringify(errors))
  if(errors.length)process.exitCode=1

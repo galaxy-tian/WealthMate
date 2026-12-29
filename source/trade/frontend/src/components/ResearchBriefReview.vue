@@ -10,7 +10,7 @@
     <el-table v-else :data="briefs" max-height="280" empty-text="暂无研究员提交的简报">
       <el-table-column prop="title" label="简报标题" min-width="180" />
       <el-table-column prop="author" label="研究员" min-width="100" />
-      <el-table-column label="版本" width="80"><template #default="{ row }">V{{ row.v }}</template></el-table-column>
+      
       <el-table-column prop="asof" label="观测截至" min-width="125" />
       <el-table-column label="状态" min-width="100"><template #default="{ row }">{{ row.review?.result || '待审核' }}</template></el-table-column>
       <el-table-column label="操作" width="90">
@@ -19,7 +19,7 @@
     </el-table>
     <el-dialog :model-value="!!active" title="研究简报" width="min(720px,92vw)" @close="active=undefined" append-to-body>
       <template v-if="active">
-        <strong>{{ active.author }} · {{ active.title }} V{{ active.v }}</strong>
+        <strong>{{ active.author }} · {{ active.title }}</strong>
         <pre class="brief-text">{{ active.snapshot }}</pre>
         <p v-if="active.review">{{ active.review.reviewer }} · {{ active.review.result }}　{{ active.review.note }}</p>
         <template v-else>

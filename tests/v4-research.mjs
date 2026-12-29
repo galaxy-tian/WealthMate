@@ -22,7 +22,7 @@ try{
  await api(admin,user+'/roles',{roleIds:[roles.find(r=>r.roleCode==='RESEARCHER').id]})
  const a=await login(username)
  const b=await login(username)
- const prefs={target:'长期成长',range:'126',scope:'最新讨论',interest:'指数',focus:'混合型',tickers:'隐藏'}
+ const prefs={target:'长期成长',range:'126',scope:'自选相关',interest:'指数',focus:'混合型',tickers:'隐藏'}
  await api(a,'/api/me',prefs,'PATCH')
  const prefsAfter=await api(b,'/api/me')
  for(const [k,v] of Object.entries(prefs)) assert.equal(prefsAfter[k],v)
@@ -46,23 +46,6 @@ try{
  await assert.rejects(api(peer,path+'/history/filter/'+history.filters[0].key,null,'DELETE'),/400/)
  await api(a,path+'/history/filter/'+history.filters[0].key,null,'DELETE')
  assert.equal((await api(b,path)).filters.length,0)
- const post={title:'协作验收'+stamp,body:'研究讨论',cat:'研究问答',labels:'验证',draft:true}
- const k=await api(a,path+'/community/post',post)
- assert.ok(!(await api(peer,path)).notes.some(p=>p.key===k))
- const publish={...post,draft:false,key:k}
- await assert.rejects(api(peer,path+'/community/post',publish),/400/)
- await api(a,path+'/community/post',publish)
- await api(peer,path+'/community/comment',{key:k,text:'回复'})
- await api(peer,path+'/community/follow',{key:uid,enabled:true})
- await api(peer,path+'/community/like',{key:k,enabled:true})
- await api(peer,path+'/community/like',{key:k,enabled:true})
- const current=await api(b,path)
- assert.equal(current.notes.find(p=>p.key===k).likes,1)
- assert.ok(current.comments.some(c=>c.key===k && c.text==='回复'))
- assert.ok((await api(peer,path)).following.includes(uid))
- await api(peer,path+'/community/follow',{key:uid,enabled:false})
- await api(peer,path+'/community/like',{key:k,enabled:false})
- await api(a,path+'/community/post',{...post,key:k})
  const draft={title:'联调简报'+stamp,memo:'使用真实基金清单进行验收。',period:252,ids}
  const revision=await api(a,path+'/briefs/draft',draft)
  assert.equal((await api(b,path)).draft.memo,draft.memo)
@@ -74,7 +57,7 @@ try{
  await api(admin,path+'/review/'+record,verdict)
  await assert.rejects(api(admin,path+'/review/'+record,verdict),/409/)
  assert.equal((await api(b,path)).reports[0].review.note,'通过验收')
- console.log('S2/S7 OK: market, private workspace, cross-user discussion, batch rollback, brief review')
+ console.log('S2/S7 OK: market, private workspace, team access, batch rollback, brief review')
 }finally{
  await api(admin,user+'/status',{status:0})
  await Promise.allSettled(tokens.map(t=>api(t,'/api/auth/logout',{})))

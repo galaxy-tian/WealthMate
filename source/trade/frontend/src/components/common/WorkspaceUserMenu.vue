@@ -37,7 +37,6 @@ const roleLabel = computed(() => {
 const researchLinks = [
   { title:'我的研究', path:'/research.html#research' },
   { title:'最近浏览', path:'/research.html#recent' },
-  { title:'我的社区', path:'/research.html#mine' },
   { title:'机构服务', path:'/research.html#institution' },
   { title:'数据中心', path:'/dashboard' },
   { title:'指标说明', path:'/research.html#help' },

@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 pushd "%~dp0" || exit /b 1
-title WealthMate V4 Rebuild
+title WealthMate V5 Rebuild
 node rebuild.mjs "%~1"
 set "status=%errorlevel%"
 popd

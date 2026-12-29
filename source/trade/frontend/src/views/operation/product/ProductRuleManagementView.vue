@@ -3,13 +3,13 @@
     <div class="line">
       <PageBack @click="router.push('/operation/products/'+id)" />
       <h2>{{ title }} · 交易规则</h2>
-      <span>当前生效 {{ active ? 'V'+activeRevision : '暂无' }}</span>
+      <span>{{ active && activeRevision ? '规则已生效' : '暂无生效规则' }}</span>
     </div>
     <div class="line tools">
       <el-button @click="load">刷新</el-button>
-      <el-button :disabled="!active" @click="compare=true">版本对比</el-button>
+      <el-button :disabled="!active" @click="compare=true">规则对比</el-button>
       <template v-if="latest?.status === 'PENDING'">
-        <span>V{{ latest.revision }} 待独立复核</span>
+        <span>待独立复核</span>
         <el-button v-if="reviewer" @click="change('reject')">退回</el-button>
         <el-button v-if="reviewer" type="primary" @click="change('publish')">复核并发布生效</el-button>
       </template>
@@ -41,17 +41,17 @@
         <el-button link @click="form.tariffs.splice(i,1)">移除</el-button>
       </div>
     </el-form>
-    <h3>版本记录</h3>
+    <h3>调整记录</h3>
     <el-table :data="versions" empty-text="尚无版本变更记录">
-      <el-table-column label="版本"><template #default="{row}">V{{row.revision}}</template></el-table-column>
+      
       <el-table-column label="状态"><template #default="{row}">{{ labels[row.status] }}</template></el-table-column>
       <el-table-column label="维护人" prop="author"/>
       <el-table-column label="复核人" prop="reviewer"/>
       <el-table-column label="变更时间" prop="updated" min-width="166"/>
       <el-table-column label="查看"><template #default="{row}"><el-button link type="primary" @click="view(row)">与生效版对比</el-button></template></el-table-column>
     </el-table>
-    <el-dialog v-model="compare" title="版本对比" width="min(720px,96vw)" @closed="viewing=null">
-      <el-table :data="diff"><el-table-column prop="name" label="字段"/><el-table-column prop="active" label="生效版"/><el-table-column prop="next" :label="viewing?'V'+viewing.revision:'当前表单'"/></el-table>
+    <el-dialog v-model="compare" title="规则对比" width="min(720px,96vw)" @closed="viewing=null">
+      <el-table :data="diff"><el-table-column prop="name" label="字段"/><el-table-column prop="active" label="生效版"/><el-table-column prop="next" :label="viewing?'所选记录':'当前表单'"/></el-table>
     </el-dialog>
   </div>
 </template>

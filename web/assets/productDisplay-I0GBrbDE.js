@@ -1,1 +1,0 @@
-import{i as s,aa as i}from"./index-CdifHkzb.js";function u(n){return n==null||!Number.isFinite(n)?null:n*100}function m(n){const o=u(n);return o==null?"—":s(o)}function c(n){var r,t;const o=((r=n==null?void 0:n.investmentHorizon)==null?void 0:r.trim())||((t=n==null?void 0:n.investPeriod)==null?void 0:t.trim());return o?i(o):"—"}export{u as a,c as h,m as p};
