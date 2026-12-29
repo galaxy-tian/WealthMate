@@ -1,0 +1,39 @@
+/* 智衡 Web 1.0 · 三组同步维护。每个应用独立加载，不依赖其他项目的路径。 */
+:root {
+  --zh-font: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --zh-primary: #5931b5;
+  --zh-primary-hover: #174ad5;
+  --zh-page: #f8f7fc;
+  --zh-surface: #fff;
+  --zh-text: #14213d;
+  --zh-muted: #52637f;
+  --zh-line: #dfe6f1;
+  --zh-success: #087b58;
+  --zh-warning: #a65a00;
+  --zh-danger: #c73232;
+  --zh-rise: #d03339;
+  --zh-fall: #098058;
+  --zh-radius: 10px;
+  --zh-gap: 16px;
+  --zh-shadow: 0 2px 8px rgb(17 46 88 / 5%);
+  --zh-research: #081b36;
+  --zh-operations: #19273a;
+  --zh-client: #e1eeff;
+}
+[data-zh-nav] {
+  --zh-nav-bg: var(--zh-research);
+  --zh-nav-fg: #d4e1f5;
+  --zh-nav-hover: #264263;
+  --zh-nav-active: var(--zh-primary);
+  --zh-nav-on: #fff;
+  --zh-nav-hint: #b5c8e1;
+}
+[data-zh-nav="operations"] { --zh-nav-bg: var(--zh-operations); }
+[data-zh-nav="client"] {
+  --zh-nav-bg: var(--zh-client);
+  --zh-nav-fg: #243f63;
+  --zh-nav-hover: #d3e5ff;
+  --zh-nav-active: #c3dcff;
+  --zh-nav-on: #1246b7;
+  --zh-nav-hint: #496384;
+}

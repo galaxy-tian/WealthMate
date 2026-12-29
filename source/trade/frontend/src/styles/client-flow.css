@@ -1,0 +1,223 @@
+.client-flow-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.client-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.client-stat-grid--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.client-stat-grid .client-metric-card__value {
+  font-size: clamp(21px, 1.6vw, 26px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1150px) {
+  .client-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .client-stat-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.client-page__title-row,
+.flow-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.flow-title-row h1,
+.client-page__title-row h1 {
+  margin: 0;
+  color: #211d32;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+
+.flow-title-row p,
+.client-page__title-row p {
+  display: none;
+}
+
+.flow-card,
+.client-card {
+  border: 1px solid #e6edf6;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+}
+
+.flow-card__header,
+.client-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #10243e;
+  font-weight: 900;
+}
+
+.client-main a:where(:link, :visited) {
+  color: var(--zh-primary);
+  text-decoration: none;
+}
+
+.client-flow-page .order-nav-link,
+.client-flow-page .order-nav-link:visited,
+.client-flow-page .el-button.order-nav-link:is(:hover, :focus, :active) {
+  color: var(--zh-primary);
+  text-decoration: none;
+}
+
+.client-flow-page .order-nav-link:focus-visible {
+  outline: 2px solid var(--zh-primary);
+  outline-offset: 2px;
+}
+
+.flow-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+
+.flow-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.flow-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.flow-summary-row,
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed #e2e8f0;
+  color: #64748b;
+}
+
+.flow-summary-row strong,
+.summary-row strong {
+  color: #211d32;
+}
+
+.flow-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid #e6edf6;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+}
+
+.option-card {
+  min-height: 72px;
+  padding: 16px 16px;
+  border: 1px solid #dce6f3;
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.option-card:hover,
+.option-card.is-active {
+  border-color: #5931b5;
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.08), rgba(255, 255, 255, 0.95));
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.1);
+}
+
+.option-card strong,
+.option-card span {
+  display: block;
+}
+
+.option-card strong {
+  color: #211d32;
+}
+
+.option-card span {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.product-strip {
+  display: grid;
+  grid-template-columns: 116px 1fr auto;
+  gap: 20px;
+  align-items: center;
+}
+
+.product-strip__cover {
+  height: 92px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.7), transparent 24%),
+    linear-gradient(135deg, #5931b5, #06b6d4 52%, #0f766e);
+}
+
+.product-strip h2 {
+  margin: 0;
+  color: #211d32;
+}
+
+.product-strip p {
+  margin: 8px 0 0;
+  color: #64748b;
+}
+
+.flow-alert {
+  padding: 16px 20px;
+  border: 1px solid #fed7aa;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffaf3, #fff7ed);
+  color: #9a3412;
+  line-height: 1.8;
+}
+
+.flow-success {
+  padding: 20px;
+  border: 1px solid #bbf7d0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f0fdf4, #ecfdf5);
+  color: #166534;
+}
+
+.flow-muted {
+  color: #64748b;
+}
+
+.return-up {
+  color: #ef4444;
+}
+
+.return-down {
+  color: #10b981;
+}
+
+@media (max-width: 1180px) {
+  .flow-grid-2,
+  .flow-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+

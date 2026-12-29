@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.RebalanceTaskMapper">
+
+    <!-- A terminal TO can change both task status columns without changing the review decision.
+         Only the most recent log can prove approval; do not reuse an earlier version's decision. -->
+    <sql id="approvalState">
+        CASE
+            WHEN COALESCE(rt.task_status, rt.status) IN ('SUBMITTED', 'UNDER_REVIEW', 'PENDING_APPROVAL') THEN 'PENDING_APPROVAL'
+            WHEN COALESCE(rt.task_status, rt.status) IN ('APPROVED', 'ORDER_GENERATED', 'CONFIRMED', 'EXECUTING', 'RUNNING', 'COMPLETED') THEN 'APPROVED'
+            WHEN COALESCE(rt.task_status, rt.status) IN ('REJECTED', 'CANCELLED', 'CANCELED', 'FAILED', 'PARTIAL_COMPLETED')
+                 AND (SELECT l.approval_result FROM rebalance_approval_log l WHERE l.task_id=rt.id ORDER BY l.id DESC LIMIT 1) = 'APPROVED'
+                THEN 'APPROVED'
+            WHEN COALESCE(rt.task_status, rt.status) = 'CANCELED' THEN 'CANCELLED'
+            ELSE COALESCE(rt.task_status, rt.status)
+        END
+    </sql>
+
+    <sql id="executionState">
+        CASE
+            WHEN rt.status IN ('RUNNING', 'EXECUTING') THEN 'RUNNING'
+            WHEN rt.status IN ('SUBMITTED', 'UNDER_REVIEW', 'PENDING_APPROVAL', 'PENDING', 'CREATED', 'DRAFT') THEN 'WAIT_CONFIRM'
+            WHEN rt.status = 'APPROVED' AND rt.source_type = 'ACCOUNT_REBALANCE' THEN
+                COALESCE((SELECT CASE WHEN ar.status = 'CONFIRMED' THEN 'CONFIRMED' ELSE 'WAIT_CONFIRM' END
+                    FROM trade_review_version v JOIN account_rebalance ar ON ar.id=v.account_rebalance_id
+                    WHERE v.task_id=rt.id ORDER BY v.revision DESC LIMIT 1), 'WAIT_GENERATE')
+            WHEN rt.status = 'APPROVED' THEN 'WAIT_GENERATE'
+            WHEN rt.status IN ('REJECTED', 'CANCELLED', 'CANCELED') THEN 'TERMINATED'
+            ELSE rt.status
+        END
+    </sql>
+
+    <sql id="taskProjection">
+        SELECT rt.id AS taskId,
+               rt.task_no AS taskNo,
+               rt.task_name AS taskName,
+               rt.product_id AS productId,
+               pp.product_code AS productCode,
+               pp.product_name AS productName,
+               pp.risk_level AS riskLevel,
+               COALESCE(rt.strategy_id, pp.strategy_id) AS strategyId,
+               s.strategy_code AS strategyCode,
+               s.strategy_name AS strategyName,
+               rt.rule_id AS ruleId,
+               rt.source_type AS sourceType,
+               COALESCE(rt.task_status, rt.status) AS taskStatus,
+               <include refid="approvalState"/> AS approvalStatus,
+               <include refid="executionState"/> AS executionStatus,
+               rt.trigger_reason AS triggerReason,
+               rt.total_asset AS totalAsset,
+               rt.estimated_buy_amount AS estimatedBuyAmount,
+               rt.estimated_sell_amount AS estimatedSellAmount,
+               rt.estimated_fee AS estimatedFee,
+               rt.operator_name AS operatorName,
+               rt.confirm_time AS confirmTime,
+               rt.complete_time AS completeTime,
+               rt.status AS status,
+               rt.created_at AS createdAt
+        FROM rebalance_task rt
+        LEFT JOIN portfolio_product pp ON rt.product_id = pp.id
+        LEFT JOIN strategy s ON COALESCE(rt.strategy_id, pp.strategy_id) = s.id
+    </sql>
+
+    <select id="selectTaskPage" resultType="com.example.advisor.trade.dto.RebalanceTaskResponse">
+        <include refid="taskProjection"/>
+        <where>
+            <if test="query.taskNo != null and query.taskNo != ''">
+                AND INSTR(LOWER(rt.task_no), LOWER(TRIM(#{query.taskNo}))) > 0
+            </if>
+            <if test="query.strategyName != null and query.strategyName != ''">
+                AND INSTR(LOWER(s.strategy_name), LOWER(TRIM(#{query.strategyName}))) > 0
+            </if>
+            <if test="query.productIdText != null and query.productIdText != ''">
+                AND INSTR(LOWER(CAST(rt.product_id AS CHAR)), LOWER(TRIM(#{query.productIdText}))) > 0
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (INSTR(LOWER(rt.task_no), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(rt.task_name), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(pp.product_code), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(pp.product_name), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(s.strategy_name), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(s.strategy_code), LOWER(TRIM(#{query.keyword}))) > 0)
+            </if>
+            <if test="query.productId != null">
+                AND rt.product_id = #{query.productId}
+            </if>
+            <if test="query.strategyId != null">
+                AND COALESCE(rt.strategy_id, pp.strategy_id) = #{query.strategyId}
+            </if>
+            <if test="query.sourceType != null and query.sourceType != ''">
+                AND rt.source_type = #{query.sourceType}
+            </if>
+            <if test="query.taskStatus != null and query.taskStatus != ''">
+                AND CASE WHEN rt.strategy_id IS NOT NULL THEN COALESCE(rt.task_status, rt.status) ELSE rt.status END = #{query.taskStatus}
+            </if>
+            <if test="query.approvalStatus != null and query.approvalStatus != ''">
+                AND <include refid="approvalState"/> = #{query.approvalStatus}
+            </if>
+            <if test="query.executionStatus != null and query.executionStatus != ''">
+                AND <include refid="executionState"/> = #{query.executionStatus}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND (
+                    <include refid="approvalState"/> = #{query.status}
+                    OR <include refid="executionState"/> = #{query.status}
+                    OR CASE WHEN rt.strategy_id IS NOT NULL THEN COALESCE(rt.task_status, rt.status) ELSE rt.status END = #{query.status}
+                    OR rt.status = #{query.status}
+                )
+            </if>
+        </where>
+        ORDER BY CASE
+            WHEN rt.task_no = 'RB202606269901' THEN 0
+            WHEN rt.task_no = 'RB202606269902' THEN 1
+            WHEN rt.task_no = 'RB202606269903' THEN 2
+            WHEN rt.task_no = 'RB202606269904' THEN 3
+            WHEN rt.task_no = 'RB202606269905' THEN 4
+            ELSE 10
+        END,
+        COALESCE(rt.created_at, rt.create_time) DESC,
+        rt.id DESC
+    </select>
+
+    <select id="selectTaskDetail" resultType="com.example.advisor.trade.dto.RebalanceTaskResponse">
+        <include refid="taskProjection"/>
+        WHERE rt.id = #{taskId}
+    </select>
+
+</mapper>

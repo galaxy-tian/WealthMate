@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.ErrorHandlingTaskMapper">
+
+    <select id="selectErrorTaskPage" resultType="com.example.advisor.trade.dto.ErrorHandlingTaskResponse">
+        SELECT e.id AS errorTaskId,
+               e.error_task_no AS errorTaskNo,
+               e.delivery_order_id AS deliveryOrderId,
+               e.original_order_id AS originalOrderId,
+               e.original_order_item_id AS originalOrderItemId,
+               e.wealth_account_id AS wealthAccountId,
+               wa.account_no AS accountNo,
+               e.original_fund_id AS originalFundId,
+               ofd.fund_code AS originalFundCode,
+               ofd.fund_name AS originalFundName,
+               e.replacement_fund_id AS replacementFundId,
+               rfd.fund_code AS replacementFundCode,
+               rfd.fund_name AS replacementFundName,
+               e.status AS status,
+               e.error_reason AS errorReason,
+               e.created_at AS createdAt
+        FROM error_handling_task e
+        INNER JOIN wealth_account wa ON e.wealth_account_id = wa.id
+        INNER JOIN fund ofd ON e.original_fund_id = ofd.id
+        LEFT JOIN fund rfd ON e.replacement_fund_id = rfd.id
+        <where>
+            <if test="query.status != null and query.status != ''">
+                AND e.status = #{query.status}
+            </if>
+            <if test="query.wealthAccountId != null">
+                AND e.wealth_account_id = #{query.wealthAccountId}
+            </if>
+            <if test="query.originalOrderId != null">
+                AND e.original_order_id = #{query.originalOrderId}
+            </if>
+            <if test="!query.includeTestData">
+                AND wa.is_test_data = 0
+            </if>
+        </where>
+        ORDER BY e.id DESC
+    </select>
+
+</mapper>

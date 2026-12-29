@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.WealthAccountMapper">
+
+    <select id="selectAccountPage" resultType="com.example.advisor.trade.dto.WealthAccountResponse">
+        SELECT wa.id AS wealthAccountId,
+               wa.customer_id AS customerId,
+               wa.account_no AS accountNo,
+               wa.customer_no AS customerNo,
+               wa.customer_name AS customerName,
+               wa.product_id AS productId,
+               pp.product_code AS productCode,
+               pp.product_name AS productName,
+               wa.status AS status,
+               wa.is_test_data AS isTestData,
+               wa.available_cash AS availableCash,
+               wa.frozen_amount AS frozenAmount,
+               wa.total_asset AS totalAsset,
+               wa.created_at AS createdAt
+        FROM wealth_account wa
+        INNER JOIN portfolio_product pp ON wa.product_id = pp.id
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (INSTR(LOWER(wa.account_no), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(wa.customer_no), LOWER(TRIM(#{query.keyword}))) > 0
+                OR INSTR(LOWER(wa.customer_name), LOWER(TRIM(#{query.keyword}))) > 0)
+            </if>
+            <if test="query.productId != null">
+                AND wa.product_id = #{query.productId}
+            </if>
+            <if test="query.customerId != null">
+                AND wa.customer_id = #{query.customerId}
+            </if>
+            <if test="query.accountNo != null and query.accountNo != ''">
+                AND INSTR(LOWER(wa.account_no), LOWER(TRIM(#{query.accountNo}))) > 0
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND wa.status = #{query.status}
+            </if>
+            <if test="!query.includeTestData">
+                AND wa.is_test_data = 0
+            </if>
+            AND wa.account_no NOT LIKE 'E2E\_%'
+            AND wa.account_no NOT LIKE 'DEMO\_%'
+            AND wa.account_no NOT LIKE 'TEST\_%'
+            AND wa.customer_no NOT LIKE 'E2E\_%'
+            AND wa.customer_no NOT LIKE 'DEMO\_%'
+            AND wa.customer_no NOT LIKE 'TEST\_%'
+            AND wa.customer_name NOT LIKE 'E2E\_%'
+            AND wa.customer_name NOT LIKE 'DEMO\_%'
+            AND wa.customer_name NOT LIKE 'TEST\_%'
+            AND LOWER(wa.account_no) NOT LIKE '%demo%'
+            AND LOWER(wa.account_no) NOT LIKE '%test%'
+            AND LOWER(wa.account_no) NOT LIKE '%playwright%'
+            AND LOWER(wa.customer_no) NOT LIKE '%demo%'
+            AND LOWER(wa.customer_no) NOT LIKE '%test%'
+            AND LOWER(wa.customer_no) NOT LIKE '%playwright%'
+            AND LOWER(wa.customer_name) NOT LIKE '%demo%'
+            AND LOWER(wa.customer_name) NOT LIKE '%test%'
+            AND LOWER(wa.customer_name) NOT LIKE '%playwright%'
+            AND LOWER(wa.customer_name) NOT LIKE '%portfolio product%'
+            AND pp.product_code NOT LIKE 'E2E\_%'
+            AND pp.product_code NOT LIKE 'DEMO\_%'
+            AND pp.product_code NOT LIKE 'TEST\_%'
+            AND pp.product_name NOT LIKE 'E2E\_%'
+            AND pp.product_name NOT LIKE 'DEMO\_%'
+            AND pp.product_name NOT LIKE 'TEST\_%'
+            AND LOWER(pp.product_code) NOT LIKE '%demo%'
+            AND LOWER(pp.product_code) NOT LIKE '%test%'
+            AND LOWER(pp.product_name) NOT LIKE '%demo%'
+            AND LOWER(pp.product_name) NOT LIKE '%test%'
+            AND LOWER(pp.product_name) NOT LIKE '%playwright%'
+            AND LOWER(pp.product_name) NOT LIKE '%portfolio product%'
+            AND pp.product_code NOT REGEXP '^RA20260611[0-9A-Z]+$'
+            AND pp.product_name NOT REGEXP '组合[[:space:]]*[A-Z0-9]{5,}$'
+        </where>
+        ORDER BY wa.id DESC
+    </select>
+
+    <select id="selectAccountListMetrics" resultType="com.example.advisor.trade.dto.WealthAccountListMetric">
+        SELECT base.wealth_account_id AS wealthAccountId,
+               COALESCE(pos.holding_count, 0) AS holdingFundCount,
+               COALESCE(dev.max_deviation, 0) AS maxDeviation
+        FROM (
+            <foreach collection="accountIds" item="accountId" separator=" UNION ALL ">
+                SELECT #{accountId} AS wealth_account_id
+            </foreach>
+        ) base
+        LEFT JOIN (
+            SELECT ap.wealth_account_id,
+                   COUNT(DISTINCT ap.fund_id) AS holding_count
+            FROM account_position ap
+            WHERE ap.wealth_account_id IN
+            <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                #{accountId}
+            </foreach>
+              AND ap.share_amount > 0
+            GROUP BY ap.wealth_account_id
+        ) pos ON pos.wealth_account_id = base.wealth_account_id
+        LEFT JOIN (
+            SELECT deviation.wealth_account_id,
+                   MAX(ABS(deviation.current_weight - deviation.standard_weight)) AS max_deviation
+            FROM (
+                SELECT wa.id AS wealth_account_id,
+                       ph.fund_id,
+                       COALESCE(ROUND(SUM(ap.market_value) / NULLIF(wa.total_asset, 0), 6), 0) AS current_weight,
+                       COALESCE(ph.target_weight, 0) AS standard_weight
+                FROM wealth_account wa
+                INNER JOIN portfolio_holding ph ON ph.product_id = wa.product_id
+                LEFT JOIN account_position ap ON ap.wealth_account_id = wa.id AND ap.fund_id = ph.fund_id AND ap.share_amount > 0
+                WHERE wa.id IN
+                <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                    #{accountId}
+                </foreach>
+                GROUP BY wa.id, ph.fund_id, wa.total_asset, ph.target_weight
+                UNION ALL
+                SELECT wa.id AS wealth_account_id,
+                       ap.fund_id,
+                       COALESCE(ROUND(SUM(ap.market_value) / NULLIF(wa.total_asset, 0), 6), 0) AS current_weight,
+                       0 AS standard_weight
+                FROM wealth_account wa
+                INNER JOIN account_position ap ON ap.wealth_account_id = wa.id
+                LEFT JOIN portfolio_holding ph ON ph.product_id = wa.product_id AND ph.fund_id = ap.fund_id
+                WHERE wa.id IN
+                <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+                    #{accountId}
+                </foreach>
+                  AND ph.id IS NULL AND ap.share_amount > 0
+                GROUP BY wa.id, ap.fund_id, wa.total_asset
+            ) deviation
+            GROUP BY deviation.wealth_account_id
+        ) dev ON dev.wealth_account_id = base.wealth_account_id
+    </select>
+
+    <!-- Limit original requests, never individual legs. Aggregate deliveries and cash independently
+         so multi-fund purchases and multiple retry attempts cannot multiply ledger entries. -->
+    <select id="selectPurchasePostings" resultType="com.example.advisor.trade.dto.PurchasePosting">
+        WITH origins AS (
+            SELECT id, order_no, status, client_amount, client_fee, client_fee_rate
+            FROM trade_order
+            WHERE wealth_account_id = #{accountId} AND product_id = #{productId}
+              AND source_type = 'CLIENT_PURCHASE' AND order_type = 'BUY' AND client_amount IS NOT NULL
+            ORDER BY id DESC LIMIT 10
+        ), family AS (
+            SELECT id AS origin_id, id, order_no, status, client_amount AS requested, NULL AS error_id FROM origins
+            UNION ALL
+            SELECT o.id, r.id, r.order_no, r.status,
+                   (SELECT SUM(i.amount) FROM trade_order_item i WHERE i.order_id = r.id AND i.direction = 'BUY'), r.error_record_id
+            FROM origins o JOIN trade_order r ON r.original_order_id = o.id
+            WHERE r.wealth_account_id = #{accountId} AND r.product_id = #{productId} AND r.order_type = 'ERROR_RETRY'
+        ), deliveries AS (
+            SELECT d.order_id, MAX(d.result = 'PENDING') AS pending,
+                   SUM(CASE WHEN d.result IN ('SUCCESS','PARTIAL_SUCCESS') THEN d.confirmed_amount
+                            WHEN d.result = 'FAILED' THEN 0 END) AS filled
+            FROM family p JOIN delivery_order d ON d.order_id = p.id
+            WHERE d.wealth_account_id = #{accountId} AND d.direction = 'BUY'
+            GROUP BY d.order_id
+        ), cash AS (
+            SELECT f.trade_order_id, f.flow_no, f.flow_type, f.amount,
+                   EXISTS (SELECT 1 FROM fee_detail v WHERE v.transaction_flow_id = f.id
+                       AND v.account_id = f.account_id AND v.product_id = f.product_id
+                       AND v.trade_order_id = f.trade_order_id AND v.fee_amount = -f.amount
+                       AND ((f.flow_type = 'FEE_DEDUCT' AND f.amount &lt; 0 AND v.fee_type = 'SUBSCRIPTION_FEE' AND v.status IN ('CHARGED','DEBITED'))
+                         OR (f.flow_type = 'FEE_REFUND' AND f.amount > 0 AND v.fee_type = 'SUBSCRIPTION_REFUND' AND v.status = 'REFUNDED'))
+                   ) AS matched
+            FROM family p JOIN transaction_flow f ON f.trade_order_id = p.id
+            WHERE f.account_id = #{accountId} AND f.product_id = #{productId} AND f.status = 'SUCCESS'
+              AND f.flow_type IN ('BUY_FREEZE','BUY_RELEASE','FEE_DEDUCT','FEE_REFUND')
+        ), postings AS (
+            SELECT trade_order_id,
+                   SUM(IF(flow_type = 'BUY_FREEZE' AND amount &lt; 0, -amount, 0)) AS reserved,
+                   SUM(IF(flow_type = 'BUY_RELEASE' AND amount > 0, amount, 0)) AS released,
+                   SUM(IF(flow_type = 'FEE_DEDUCT' AND matched, -amount, 0)) AS charged,
+                   SUM(IF(flow_type = 'FEE_REFUND' AND matched, amount, 0)) AS refunded,
+                   GROUP_CONCAT(IF(flow_type = 'BUY_RELEASE' AND amount > 0, flow_no, NULL) ORDER BY flow_no) AS release_nos,
+                   GROUP_CONCAT(IF(flow_type = 'FEE_REFUND' AND matched, flow_no, NULL) ORDER BY flow_no) AS refund_nos,
+                   MAX(flow_type IN ('FEE_DEDUCT','FEE_REFUND') AND NOT matched) AS mismatch
+            FROM cash GROUP BY trade_order_id
+        )
+        SELECT p.origin_id AS originId, p.id AS orderId, p.order_no AS orderNo, p.status, p.requested,
+               e.id AS errorId, e.error_no AS errorNo, e.handle_status AS handleStatus,
+               d.filled, COALESCE(d.pending,0) AS pending, COALESCE(c.reserved,0) AS reserved,
+               COALESCE(c.released,0) AS released, COALESCE(c.charged,0) AS charged, COALESCE(c.refunded,0) AS refunded,
+               c.release_nos AS releaseNos, c.refund_nos AS refundNos,
+               (COALESCE(c.mismatch,0) OR (p.id = o.id AND (
+                   COALESCE(c.charged,0) != COALESCE(o.client_fee,0)
+                   OR (p.status IN ('PARTIAL_CONFIRMED','FAILED','CANCELLED','CONFIRMED') AND
+                       COALESCE(c.charged,0) - COALESCE(c.refunded,0) != ROUND(COALESCE(d.filled,0) * COALESCE(o.client_fee_rate,0),2))
+               ))) AS feeMismatch
+        FROM family p JOIN origins o ON o.id = p.origin_id
+        LEFT JOIN deliveries d ON d.order_id = p.id
+        LEFT JOIN postings c ON c.trade_order_id = p.id
+        LEFT JOIN error_trade_record e ON e.id = p.error_id AND e.order_id = p.origin_id
+             AND e.account_id = #{accountId} AND e.product_id = #{productId}
+        ORDER BY p.origin_id DESC, p.id = p.origin_id DESC, p.id
+    </select>
+</mapper>

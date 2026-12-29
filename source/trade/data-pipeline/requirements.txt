@@ -1,0 +1,7 @@
+akshare>=1.18.60
+pandas>=2.2.2
+PyYAML>=6.0.2
+SQLAlchemy>=2.0.30
+PyMySQL>=1.1.1
+tushare>=1.4.18
+

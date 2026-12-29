@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.DeliveryOrderMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO delivery_order (
+            delivery_no,
+            order_id,
+            order_item_id,
+            wealth_account_id,
+            fund_id,
+            direction,
+            confirmed_amount,
+            confirmed_share,
+            result,
+            error_code,
+            error_reason,
+            confirmed_at,
+            created_at
+        ) VALUES
+        <foreach collection="records" item="item" separator=",">
+            (
+                #{item.deliveryNo},
+                #{item.orderId},
+                #{item.orderItemId},
+                #{item.wealthAccountId},
+                #{item.fundId},
+                #{item.direction},
+                #{item.confirmedAmount},
+                #{item.confirmedShare},
+                #{item.result},
+                #{item.errorCode},
+                #{item.errorReason},
+                #{item.confirmedAt},
+                CURRENT_TIMESTAMP
+            )
+        </foreach>
+    </insert>
+
+    <sql id="deliveryFields">
+        SELECT d.id AS deliveryId,
+               d.delivery_no AS deliveryNo,
+               d.order_id AS orderId,
+               o.order_no AS orderNo,
+               o.task_id AS taskId,
+               o.product_id AS productId,
+               pp.product_name AS productName,
+               d.order_item_id AS orderItemId,
+               d.wealth_account_id AS wealthAccountId,
+               wa.account_no AS accountNo,
+               d.fund_id AS fundId,
+               f.fund_code AS fundCode,
+               f.fund_name AS fundName,
+               d.direction AS direction,
+               o.status AS orderStatus,
+               i.amount AS applyAmount,
+               i.share_amount AS applyShare,
+               CASE WHEN i.share_amount > 0 THEN ROUND(i.amount/i.share_amount,8) ELSE f.latest_nav END AS referenceNav,
+               f.latest_nav AS latestNav,
+               pricing.trade_date AS tradeDate, px.confirmed_nav AS executionNav,
+               nav.nav AS publishedNav,
+               d.confirmed_amount AS confirmedAmount,
+               d.confirmed_share AS confirmedShare,
+               (SELECT COALESCE(SUM(fd.fee_amount), 0)
+                FROM fee_detail fd
+                WHERE fd.delivery_order_id = d.id OR fd.settlement_id = d.id) AS feeAmount,
+               d.result AS result,
+               d.error_code AS errorCode,
+               d.error_reason AS errorReason,
+               CASE WHEN d.result != 'PENDING' THEN d.confirmed_at END AS confirmedAt
+    </sql>
+    <sql id="deliveryTables">
+        FROM delivery_order d
+        LEFT JOIN trade_pricing_order pricing ON pricing.order_id=d.order_id
+        LEFT JOIN trade_execution_price px ON px.delivery_id=d.id
+        LEFT JOIN fund_nav nav ON nav.fund_id=d.fund_id AND nav.nav_date=pricing.trade_date
+        LEFT JOIN trade_order_item i ON i.id=d.order_item_id AND i.order_id=d.order_id
+        INNER JOIN trade_order o ON d.order_id = o.id
+        INNER JOIN portfolio_product pp ON o.product_id = pp.id
+        INNER JOIN wealth_account wa ON d.wealth_account_id = wa.id
+        INNER JOIN fund f ON d.fund_id = f.id
+    </sql>
+
+    <select id="selectDeliveryPage" resultType="com.example.advisor.trade.dto.DeliveryOrderResponse">
+        <include refid="deliveryFields"/>
+        <include refid="deliveryTables"/>
+        <where>
+            <if test="query.deliveryIdText != null and query.deliveryIdText != ''">
+                AND INSTR(LOWER(CAST(d.id AS CHAR)), LOWER(TRIM(#{query.deliveryIdText}))) > 0
+            </if>
+            <if test="query.orderId != null">
+                AND d.order_id = #{query.orderId}
+            </if>
+            <if test="query.orderNo != null and query.orderNo != ''">
+                AND INSTR(LOWER(o.order_no), LOWER(TRIM(#{query.orderNo}))) > 0
+            </if>
+            <if test="query.deliveryNo != null and query.deliveryNo != ''">
+                AND INSTR(LOWER(d.delivery_no), LOWER(TRIM(#{query.deliveryNo}))) > 0
+            </if>
+            <if test="query.wealthAccountId != null">
+                AND d.wealth_account_id = #{query.wealthAccountId}
+            </if>
+            <if test="query.result != null and query.result != ''">
+                AND d.result = #{query.result}
+            </if>
+            <if test="!query.includeTestData">
+                AND wa.is_test_data = 0
+                AND d.delivery_no NOT LIKE 'E2E\_%'
+                AND d.delivery_no NOT LIKE 'DEMO\_%'
+                AND d.delivery_no NOT LIKE 'TEST\_%'
+                AND LOWER(d.delivery_no) NOT LIKE '%demo%'
+                AND LOWER(d.delivery_no) NOT LIKE '%test%'
+                AND LOWER(d.delivery_no) NOT LIKE '%playwright%'
+                AND LOWER(d.delivery_no) NOT LIKE '%random%'
+                AND wa.account_no NOT LIKE 'E2E\_%'
+                AND wa.account_no NOT LIKE 'DEMO\_%'
+                AND wa.account_no NOT LIKE 'TEST\_%'
+                AND wa.customer_no NOT LIKE 'E2E\_%'
+                AND wa.customer_no NOT LIKE 'DEMO\_%'
+                AND wa.customer_no NOT LIKE 'TEST\_%'
+                AND wa.customer_name NOT LIKE 'E2E\_%'
+                AND wa.customer_name NOT LIKE 'DEMO\_%'
+                AND wa.customer_name NOT LIKE 'TEST\_%'
+                AND f.fund_code NOT LIKE 'E2E\_%'
+                AND f.fund_code NOT LIKE 'DEMO\_%'
+                AND f.fund_code NOT LIKE 'TEST\_%'
+                AND f.fund_name NOT LIKE 'E2E\_%'
+                AND f.fund_name NOT LIKE 'DEMO\_%'
+                AND f.fund_name NOT LIKE 'TEST\_%'
+                AND LOWER(wa.account_no) NOT LIKE '%demo%'
+                AND LOWER(wa.customer_no) NOT LIKE '%demo%'
+                AND LOWER(wa.customer_name) NOT LIKE '%demo%'
+                AND LOWER(f.fund_code) NOT LIKE '%demo%'
+                AND LOWER(f.fund_name) NOT LIKE '%demo%'
+                AND LOWER(f.fund_name) NOT LIKE '%test%'
+                AND LOWER(f.fund_name) NOT LIKE '%playwright%'
+                AND LOWER(f.fund_name) NOT LIKE '%random%'
+                AND COALESCE(d.error_code, '') NOT LIKE 'E2E\_%'
+                AND COALESCE(d.error_code, '') NOT LIKE 'DEMO\_%'
+                AND COALESCE(d.error_code, '') NOT LIKE 'TEST\_%'
+                AND COALESCE(d.error_reason, '') NOT LIKE 'E2E\_%'
+                AND COALESCE(d.error_reason, '') NOT LIKE 'DEMO\_%'
+                AND COALESCE(d.error_reason, '') NOT LIKE 'TEST\_%'
+                AND LOWER(COALESCE(d.error_code, '')) NOT LIKE '%demo%'
+                AND LOWER(COALESCE(d.error_code, '')) NOT LIKE '%test%'
+                AND LOWER(COALESCE(d.error_code, '')) NOT LIKE '%playwright%'
+                AND LOWER(COALESCE(d.error_code, '')) NOT LIKE '%errorretry%'
+                AND LOWER(COALESCE(d.error_reason, '')) NOT LIKE '%demo%'
+                AND LOWER(COALESCE(d.error_reason, '')) NOT LIKE '%test%'
+                AND LOWER(COALESCE(d.error_reason, '')) NOT LIKE '%playwright%'
+                AND LOWER(COALESCE(d.error_reason, '')) NOT LIKE '%errorretry%'
+            </if>
+        </where>
+        ORDER BY d.id DESC
+    </select>
+
+    <select id="selectDeliveryDetail" resultType="com.example.advisor.trade.dto.DeliveryOrderResponse">
+        <include refid="deliveryFields"/>,
+               e.id AS errorId, e.error_no AS errorNo, e.failed_amount AS failedAmount,
+               l.before_quantity AS beforeQuantity, l.change_quantity AS changeQuantity, l.after_quantity AS afterQuantity,
+               t.flow_no AS flowNo, t.amount AS cashChange,
+               wa.available_cash AS availableCash, wa.frozen_amount AS frozenAmount, wa.total_asset AS totalAsset,
+               a.available_amount AS snapshotCash, a.frozen_amount AS snapshotFrozen, a.total_asset AS snapshotTotal,
+               a.asset_date AS snapshotDate
+        <include refid="deliveryTables"/>
+        LEFT JOIN error_trade_record e ON e.id=(SELECT MAX(id) FROM error_trade_record WHERE settlement_id=d.id AND order_id=d.order_id)
+        LEFT JOIN position_change_log l ON l.id=(SELECT MAX(id) FROM position_change_log
+            WHERE delivery_order_id=d.id AND wealth_account_id=d.wealth_account_id AND is_reversal=0)
+        LEFT JOIN transaction_flow t ON t.id=(SELECT MAX(id) FROM transaction_flow WHERE delivery_order_id=d.id
+            AND account_id=d.wealth_account_id AND flow_type IN ('BUY_CONFIRM','REDEEM_CONFIRM') AND status='SUCCESS')
+        LEFT JOIN wealth_account_asset a ON a.id=(SELECT MAX(id) FROM wealth_account_asset
+            WHERE account_id=d.wealth_account_id AND asset_date=DATE(d.confirmed_at) AND d.result!='PENDING')
+        WHERE d.id = #{deliveryId}
+    </select>
+
+    <select id="selectOrderDeliveryList" resultType="com.example.advisor.trade.dto.DeliveryOrderResponse">
+        <include refid="deliveryFields"/>
+        <include refid="deliveryTables"/>
+        WHERE d.order_id = #{orderId}
+        ORDER BY d.id ASC
+    </select>
+
+</mapper>

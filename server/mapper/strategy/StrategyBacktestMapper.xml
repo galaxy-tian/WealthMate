@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.strategy.mapper.StrategyBacktestMapper">
+
+    <select id="selectBacktestList" resultType="com.example.advisor.strategy.dto.StrategyBacktestResponse">
+        SELECT sb.id AS backtestId,
+               sb.backtest_no AS backtestNo,
+               sb.backtest_name AS backtestName,
+               sb.strategy_id AS strategyId,
+               s.strategy_code AS strategyCode,
+               s.strategy_name AS strategyName,
+               sb.strategy_version AS strategyVersion,
+               sb.start_date AS startDate,
+               sb.end_date AS endDate,
+               sb.initial_amount AS initialAmount,
+               sb.benchmark_type AS benchmarkType,
+               sb.benchmark_name AS benchmarkName,
+               sb.rebalance_cycle AS rebalanceCycle,
+               sb.enable_rebalance AS enableRebalance,
+               sb.buy_fee_rate AS buyFeeRate,
+               sb.sell_fee_rate AS sellFeeRate,
+               sb.management_fee_rate AS managementFeeRate,
+               sb.slippage_rate AS slippageRate,
+               sb.risk_free_rate AS riskFreeRate,
+               sb.missing_nav_method AS missingNavMethod,
+               sb.min_fund_count AS minFundCount,
+               sb.initial_build_day AS initialBuildDay,
+               sb.annual_return AS annualReturn,
+               sb.max_drawdown AS maxDrawdown,
+               sb.volatility AS volatility,
+               sb.sharpe_ratio AS sharpeRatio,
+               r.cumulative_return AS cumulativeReturn,
+               r.benchmark_return AS benchmarkReturn,
+               r.excess_return AS excessReturn,
+               r.total_fee AS totalFee,
+               r.turnover_rate AS turnoverRate,
+               r.nav_count AS navCount,
+               r.rebalance_count AS rebalanceCount,
+               r.trade_count AS tradeCount,
+               sb.status AS status,
+               sb.progress AS progress,
+               sb.current_step AS currentStep,
+               sb.error_message AS errorMessage,
+               sb.creator_id AS creatorId,
+               sb.creator_name AS creatorName,
+               sb.description AS description,
+               sb.created_at AS createdAt,
+               sb.started_at AS startedAt,
+               sb.finished_at AS finishedAt,
+               sb.updated_at AS updatedAt
+        FROM strategy_backtest sb
+        INNER JOIN strategy s ON s.id = sb.strategy_id
+        LEFT JOIN strategy_backtest_result r ON r.backtest_id = sb.id
+        WHERE sb.strategy_id = #{strategyId}
+        ORDER BY sb.created_at DESC, sb.id DESC
+    </select>
+
+    <select id="selectBacktestPage" resultType="com.example.advisor.strategy.dto.StrategyBacktestResponse">
+        SELECT sb.id AS backtestId,
+               sb.backtest_no AS backtestNo,
+               sb.backtest_name AS backtestName,
+               sb.strategy_id AS strategyId,
+               s.strategy_code AS strategyCode,
+               s.strategy_name AS strategyName,
+               sb.strategy_version AS strategyVersion,
+               sb.start_date AS startDate,
+               sb.end_date AS endDate,
+               sb.initial_amount AS initialAmount,
+               sb.benchmark_type AS benchmarkType,
+               sb.benchmark_name AS benchmarkName,
+               sb.rebalance_cycle AS rebalanceCycle,
+               sb.enable_rebalance AS enableRebalance,
+               sb.buy_fee_rate AS buyFeeRate,
+               sb.sell_fee_rate AS sellFeeRate,
+               sb.management_fee_rate AS managementFeeRate,
+               sb.slippage_rate AS slippageRate,
+               sb.risk_free_rate AS riskFreeRate,
+               sb.missing_nav_method AS missingNavMethod,
+               sb.min_fund_count AS minFundCount,
+               sb.initial_build_day AS initialBuildDay,
+               sb.annual_return AS annualReturn,
+               sb.max_drawdown AS maxDrawdown,
+               sb.volatility AS volatility,
+               sb.sharpe_ratio AS sharpeRatio,
+               r.cumulative_return AS cumulativeReturn,
+               r.benchmark_return AS benchmarkReturn,
+               r.excess_return AS excessReturn,
+               r.total_fee AS totalFee,
+               r.turnover_rate AS turnoverRate,
+               r.nav_count AS navCount,
+               r.rebalance_count AS rebalanceCount,
+               r.trade_count AS tradeCount,
+               sb.status AS status,
+               sb.progress AS progress,
+               sb.current_step AS currentStep,
+               sb.error_message AS errorMessage,
+               sb.creator_id AS creatorId,
+               sb.creator_name AS creatorName,
+               sb.description AS description,
+               sb.created_at AS createdAt,
+               sb.started_at AS startedAt,
+               sb.finished_at AS finishedAt,
+               sb.updated_at AS updatedAt
+        FROM strategy_backtest sb
+        INNER JOIN strategy s ON s.id = sb.strategy_id
+        LEFT JOIN strategy_backtest_result r ON r.backtest_id = sb.id
+        <where>
+            <if test="query.strategyId != null">
+                AND sb.strategy_id = #{query.strategyId}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND sb.status = #{query.status}
+            </if>
+            <if test="query.creator != null and query.creator != ''">
+                AND INSTR(LOWER(sb.creator_name), LOWER(TRIM(#{query.creator}))) > 0
+            </if>
+            <if test="query.startDate != null">
+                AND sb.end_date &gt;= #{query.startDate}
+            </if>
+            <if test="query.endDate != null">
+                AND sb.start_date &lt;= #{query.endDate}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    INSTR(LOWER(sb.backtest_no), LOWER(TRIM(#{query.keyword}))) > 0
+                    OR INSTR(LOWER(sb.backtest_name), LOWER(TRIM(#{query.keyword}))) > 0
+                    OR INSTR(LOWER(s.strategy_code), LOWER(TRIM(#{query.keyword}))) > 0
+                    OR INSTR(LOWER(s.strategy_name), LOWER(TRIM(#{query.keyword}))) > 0
+                )
+            </if>
+        </where>
+        ORDER BY sb.created_at DESC, sb.id DESC
+    </select>
+
+    <select id="selectBacktestDetail" resultType="com.example.advisor.strategy.dto.StrategyBacktestResponse">
+        SELECT sb.id AS backtestId,
+               sb.backtest_no AS backtestNo,
+               sb.backtest_name AS backtestName,
+               sb.strategy_id AS strategyId,
+               s.strategy_code AS strategyCode,
+               s.strategy_name AS strategyName,
+               sb.strategy_version AS strategyVersion,
+               sb.start_date AS startDate,
+               sb.end_date AS endDate,
+               sb.initial_amount AS initialAmount,
+               sb.benchmark_type AS benchmarkType,
+               sb.benchmark_name AS benchmarkName,
+               sb.rebalance_cycle AS rebalanceCycle,
+               sb.enable_rebalance AS enableRebalance,
+               sb.buy_fee_rate AS buyFeeRate,
+               sb.sell_fee_rate AS sellFeeRate,
+               sb.management_fee_rate AS managementFeeRate,
+               sb.slippage_rate AS slippageRate,
+               sb.risk_free_rate AS riskFreeRate,
+               sb.missing_nav_method AS missingNavMethod,
+               sb.min_fund_count AS minFundCount,
+               sb.initial_build_day AS initialBuildDay,
+               sb.annual_return AS annualReturn,
+               sb.max_drawdown AS maxDrawdown,
+               sb.volatility AS volatility,
+               sb.sharpe_ratio AS sharpeRatio,
+               r.cumulative_return AS cumulativeReturn,
+               r.benchmark_return AS benchmarkReturn,
+               r.excess_return AS excessReturn,
+               r.total_fee AS totalFee,
+               r.turnover_rate AS turnoverRate,
+               r.nav_count AS navCount,
+               r.rebalance_count AS rebalanceCount,
+               r.trade_count AS tradeCount,
+               sb.status AS status,
+               sb.progress AS progress,
+               sb.current_step AS currentStep,
+               sb.error_message AS errorMessage,
+               sb.creator_id AS creatorId,
+               sb.creator_name AS creatorName,
+               sb.description AS description,
+               sb.created_at AS createdAt,
+               sb.started_at AS startedAt,
+               sb.finished_at AS finishedAt,
+               sb.updated_at AS updatedAt
+        FROM strategy_backtest sb
+        INNER JOIN strategy s ON s.id = sb.strategy_id
+        LEFT JOIN strategy_backtest_result r ON r.backtest_id = sb.id
+        WHERE sb.id = #{backtestId}
+    </select>
+
+</mapper>

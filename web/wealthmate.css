@@ -1,0 +1,177 @@
+/* 研究、因子和交易页面共用的顶栏 */
+:root {
+  --wm-purple:#5534b0;
+  --wm-ink:#182135;
+  --wm-line:#e0e5ec;
+  --wm-pad:32px;
+  --wm-width:1840px;
+  --wm-gap:32px;
+}
+.wm-header {
+  --wm-line:#e8e4f1;
+  --wm-nav-bg:#fff;
+  position:relative;
+  z-index:15;
+  background:var(--wm-nav-bg);
+  color:var(--wm-ink);
+  font:14px/20px "Segoe UI","Microsoft YaHei UI","PingFang SC","Microsoft YaHei",sans-serif;
+  border-bottom:1px solid var(--wm-line);
+}
+.wm-top, .wm-secondary nav {
+  display:flex;
+  align-items:center;
+  box-sizing:border-box;
+  width:100%;
+  max-width:var(--wm-width);
+  margin:0 auto;
+  padding:0 var(--wm-pad);
+}
+.wm-top { gap:28px; min-height:60px }
+.wm-header .wm-brand, .wm-brand {
+  display:inline-flex;
+  align-items:center;
+  flex:none;
+  gap:8px;
+  color:var(--wm-ink);
+  font:700 20px/1.25 Arial,"Microsoft YaHei",sans-serif;
+  letter-spacing:-.55px;
+  padding:0;
+  border:0;
+  background:none;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.wm-brand img, .wm-brand svg { width:32px; height:32px; display:block }
+.wm-header nav {
+  display:flex;
+  align-items:stretch;
+  gap:var(--wm-gap);
+  overflow-x:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#c7bfe5 transparent;
+  overscroll-behavior-inline:contain;
+}
+.wm-header .wm-primary { min-width:0; flex:1; gap:0; --tab-padding:16px }
+.wm-header nav > :is(a,button) {
+  position:relative;
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  margin:0;
+  padding:0;
+  min-height:60px;
+  border:0;
+  border-radius:0;
+  color:var(--wm-ink);
+  background:none;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+  font-weight:400;
+  font-family:inherit;
+  font-size:16px;
+  line-height:1.5;
+}
+.wm-header .wm-primary > :is(a,button) {
+  padding-inline:var(--tab-padding);
+  transition:color .16s;
+}
+.wm-header nav > :is(a,button):hover { color:var(--wm-purple) }
+.wm-header nav > :is(.is-current,[aria-current="page"]) {
+  color:var(--wm-purple);
+  font-weight:650;
+}
+.wm-header .wm-primary > :is(.is-current,[aria-current="page"])::after {
+  content:"";
+  position:absolute;
+  inset:auto var(--tab-padding) 0;
+  height:3px;
+  background:currentColor;
+}
+.wm-secondary {
+  --wm-purple:#7046c5;
+  --wm-ink:#514968;
+  background:#faf9fe;
+  box-shadow:inset 0 1px var(--wm-line);
+}
+.wm-secondary nav > :is(a,button) { min-height:48px; font-size:15px }
+.wm-actions { display:flex; align-items:center; gap:16px; margin-left:auto; flex:none; white-space:nowrap; position:relative }
+.wm-header .wm-link {
+  display:inline-flex;
+  align-items:center;
+  padding:0;
+  gap:5px;
+  color:var(--wm-purple);
+  font:inherit;
+  border:0;
+  background:none;
+  cursor:pointer;
+  text-decoration:none;
+}
+.wm-header .wm-link:hover { color:var(--wm-purple); text-decoration:underline; text-underline-offset:4px }
+.wm-header .wm-icon {
+  position:relative;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  color:var(--wm-ink);
+  border:0;
+  background:none;
+  width:32px;
+  height:36px;
+  padding:0;
+}
+.wm-header .wm-icon svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
+.wm-header .wm-icon[aria-current="page"], .wm-header .wm-icon:hover, .wm-header .wm-icon[aria-expanded="true"] { color:var(--wm-purple) }
+.wm-header :is(button,a):focus-visible { outline:2px solid var(--wm-purple); outline-offset:-2px }
+@media (min-width:2200px) {
+  :root { --wm-width:2560px }
+}
+@media (max-width:1350px) {
+  .wm-top { gap:22px }
+  .wm-header .wm-primary { --tab-padding:12px }
+  .wm-header nav { gap:24px }
+  .wm-actions { gap:12px }
+}
+@media (max-width:1180px) {
+  .wm-top { gap:16px }
+  .wm-header .wm-primary { --tab-padding:10px }
+  .wm-header nav { gap:20px }
+  .wm-header nav > :is(a,button) { font-size:14px }
+  .wm-actions { gap:8px }
+}
+@media (max-width:1040px) {
+  :root { --wm-pad:16px }
+  .wm-top { flex-wrap:wrap; padding-top:10px; gap:2px 12px }
+  .wm-header .wm-primary { order:3; flex:1 0 100%; margin-left:calc(-1 * var(--tab-padding)) }
+  .wm-header nav > :is(a,button) { min-height:44px }
+  .wm-secondary nav > :is(a,button) { min-height:40px }
+  .wm-header nav { scrollbar-width:none }
+}
+@media (max-width:600px) {
+  .wm-header .wm-brand, .wm-brand { font-size:17px; gap:4px }
+  .wm-brand img, .wm-brand svg { width:25px; height:25px }
+  .wm-header nav { gap:18px }
+  .wm-header .wm-link { font-size:13px }
+  .wm-actions { gap:6px }
+  .wm-header .wm-icon { width:27px }
+}
+@media (max-width:370px) {
+  :root { --wm-pad:12px }
+  .wm-top { column-gap:4px }
+  .wm-header .wm-brand { font-size:15px }
+  .wm-actions { gap:3px }
+}
+
+/* 长菜单在手机上按完整词组折行，点击区域和当前项均可见。 */
+@media(max-width:650px) {
+  .wm-header nav { flex-wrap:wrap; row-gap:0; overflow:visible }
+  .wm-header nav:has(> :nth-child(6)) > :is(a, button) { min-height:36px; }
+  .wm-header nav:has(> :nth-child(6)) { padding-block:4px; }
+  .wm-header .wm-primary { --tab-padding:8px; flex-basis:calc(100% + 16px); margin-right:-8px }
+}
+@media(max-width:365px) {
+  .wm-header nav { column-gap:12px; }
+  .wm-header nav > :is(a,button) { font-size:13px }
+}

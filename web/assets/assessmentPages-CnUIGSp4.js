@@ -1,0 +1,1 @@
+const c=["基本信息","风险偏好","投资经验","测评结果"];function h(t){const e=Math.min(c.length-1,t.length);return Array.from({length:e},(r,n)=>{const s=Math.ceil(n*t.length/e),a=Math.ceil((n+1)*t.length/e);return{start:s,questions:t.slice(s,a)}})}export{h as a,c as b};

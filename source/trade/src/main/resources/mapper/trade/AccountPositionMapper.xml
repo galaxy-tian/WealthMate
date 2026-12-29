@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.AccountPositionMapper">
+
+    <select id="selectPositionList" resultType="com.example.advisor.trade.dto.AccountPositionResponse">
+        SELECT ap.id AS positionId,
+               ap.wealth_account_id AS wealthAccountId,
+               ap.fund_id AS fundId,
+               f.fund_code AS fundCode,
+               f.fund_name AS fundName,
+               ap.share_amount AS shareAmount,
+               ap.market_value AS marketValue,
+               ap.cost_amount AS costAmount
+        FROM account_position ap
+        INNER JOIN fund f ON ap.fund_id = f.id
+        WHERE ap.wealth_account_id = #{wealthAccountId}
+        ORDER BY ap.id ASC
+    </select>
+
+</mapper>

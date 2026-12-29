@@ -1,0 +1,42 @@
+collection:
+  sample_size: 100
+  nav_days: 365
+  request_interval_seconds: 0.2
+  fund_categories:
+    - 股票型基金
+    - 混合型基金
+    - 债券型基金
+    - QDII基金
+
+output:
+  base_dir: ./output
+  raw_dir: ./output/raw
+  clean_dir: ./output/clean
+
+mysql:
+  host: localhost
+  port: 3306
+  database: robo_advisor
+  username: root
+  password: ""
+  charset: utf8mb4
+
+tushare:
+  enabled: true
+  token: ""
+
+defaults:
+  currency_type: CNY
+  fallback_company_name: AKShare自动归集公司
+  fallback_fund_type: 开放式基金
+  fallback_manager_intro: 由 data-pipeline 自动归集的公募基金经理信息。
+
+risk_level_mapping:
+  股票型基金: 3
+  混合型基金: 2
+  债券型基金: 1
+  货币型基金: 1
+  QDII基金: 3
+  指数型基金: 2
+  指数型: 2
+  开放式基金: 2

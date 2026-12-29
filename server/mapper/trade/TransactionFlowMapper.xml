@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.advisor.trade.mapper.TransactionFlowMapper">
+    <sql id="scope">
+        tf.flow_type IN ('BUY_APPLY','BUY_CONFIRM','BUY_FREEZE','REDEEM_APPLY','REDEEM_CONFIRM',
+                         'REBALANCE_CONFIRM','ACCOUNT_REBALANCE_CONFIRM','ERROR_RETRY','ERROR_RETRY_CONFIRM','FEE',
+                         'TRANSIT','CASH_ARRIVE','STAGE_HOLD','STAGE_RELEASE')
+        <if test="!includeTestData">
+            AND EXISTS (SELECT 1 FROM wealth_account wa WHERE wa.id = tf.account_id AND wa.is_test_data = 0)
+        </if>
+    </sql>
+    <sql id="hasTrace">
+        (tf.trade_order_id IS NOT NULL OR tf.delivery_order_id IS NOT NULL OR tf.business_key IS NOT NULL
+         OR tf.source_type IS NOT NULL OR tf.idempotency_key IS NOT NULL)
+    </sql>
+    <sql id="missing">
+        CONCAT_WS('、', IF(tf.trade_order_id IS NULL,'交易单',NULL),
+            IF(COALESCE(tf.business_key,'') = '','业务键',NULL),
+            IF(COALESCE(tf.source_type,'') = '','来源类型',NULL),
+            IF(COALESCE(tf.idempotency_key,'') = '','幂等键',NULL),
+            IF(tf.flow_type IN ('BUY_CONFIRM','REDEEM_CONFIRM','REBALANCE_CONFIRM','ACCOUNT_REBALANCE_CONFIRM',
+                'ERROR_RETRY_CONFIRM','FEE','TRANSIT','CASH_ARRIVE') AND tf.delivery_order_id IS NULL,'交割单',NULL))
+    </sql>
+    <select id="countHistoricalMissingTradeFlows" resultType="long">
+        SELECT COUNT(*) FROM transaction_flow tf WHERE <include refid="scope"/> AND <include refid="missing"/> != ''
+    </select>
+    <select id="countNewTraceTotal" resultType="long">
+        SELECT COUNT(*) FROM transaction_flow tf WHERE <include refid="scope"/> AND <include refid="hasTrace"/>
+    </select>
+    <select id="countNewTraceComplete" resultType="long">
+        SELECT COUNT(*) FROM transaction_flow tf WHERE <include refid="scope"/> AND <include refid="missing"/> = ''
+    </select>
+    <select id="countCoverage" resultType="com.example.advisor.trade.dto.TraceCoverage">
+        SELECT COUNT(IF(<include refid="hasTrace"/>,1,NULL)) AS newTraceTotalCount,
+               COUNT(IF(<include refid="missing"/> = '',1,NULL)) AS newTraceCompleteCount,
+               COUNT(IF(<include refid="missing"/> != '',1,NULL)) AS historicalMissingFlowCount
+        FROM transaction_flow tf WHERE tf.account_id = #{accountId} AND <include refid="scope"/>
+    </select>
+    <select id="coverageRows" resultType="com.example.advisor.trade.dto.TraceCoverage$Row">
+        SELECT tf.flow_no, tf.flow_type, tf.trade_order_id, tf.delivery_order_id, tf.business_key, tf.source_type,
+               tf.idempotency_key, t.order_no, d.delivery_no, <include refid="missing"/> AS missing
+        FROM transaction_flow tf
+        LEFT JOIN trade_order t ON t.id=tf.trade_order_id AND t.wealth_account_id=tf.account_id
+        LEFT JOIN delivery_order d ON d.id=tf.delivery_order_id AND d.wealth_account_id=tf.account_id
+        WHERE tf.account_id = #{accountId} AND <include refid="scope"/> AND <include refid="hasTrace"/>
+        ORDER BY tf.id LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

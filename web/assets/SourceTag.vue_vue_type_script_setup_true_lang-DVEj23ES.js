@@ -1,0 +1,1 @@
+import{q as o,a3 as t,a4 as c,ah as a}from"./vendor-DsX_Tgdo.js";const r={key:0,style:{color:"#915111"}},l=o({__name:"SourceTag",props:{source:{},mock:{type:Boolean},sourceType:{}},setup(e){return(s,n)=>e.mock||String(e.sourceType).toLowerCase()==="mock"?(t(),c("small",r,"示例数据")):a("",!0)}});export{l as _};
