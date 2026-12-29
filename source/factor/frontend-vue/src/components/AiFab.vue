@@ -13,7 +13,7 @@ import { computed, ref } from 'vue'
 const props = defineProps({ visible: Boolean, side: { type: String, default: 'right' } })
 const emit = defineEmits(['open', 'side'])
 
-// 悬浮球默认贴边居中；拖拽后记录像素位置，松手回弹吸附到较近一侧。
+// 拖动后记录像素位置，松手吸附到较近一侧。
 const pos = ref(null)
 const dragging = ref(false)
 const snapping = ref(false)
@@ -52,7 +52,7 @@ function onPointerUp() {
   if (!dragging.value) return
   dragging.value = false
   if (moved.value && pos.value) {
-    // 回弹贴边：按释放位置吸附到较近的一侧，保留纵向位置。
+    // 按释放位置吸附到较近一侧，保留纵向位置。
     const size = 52
     const y = Math.max(4, Math.min(pos.value.y, window.innerHeight - size - 4))
     const x = pos.value.x + size / 2 < window.innerWidth / 2 ? 18 : window.innerWidth - size - 18
@@ -64,7 +64,7 @@ function onPointerUp() {
   start = null
 }
 
-// 未拖动才算点击打开；拖动结束不触发。
+// 拖动结束不触发打开。
 function onClick() {
   if (moved.value) { moved.value = false; return }
   emit('open')
@@ -104,7 +104,7 @@ function onClick() {
 .ai-fab:active { cursor: grabbing }
 .ai-fab.is-dragging { transition: none; transform: scale(1.05) }
 .ai-fab.is-snapping { transition: left .25s ease, top .25s ease, transform .2s cubic-bezier(.34, 1.4, .64, 1) }
-/* 内核四角星：发光 + 呼吸 */
+/* 星形发光呼吸 */
 .ai-orb-star {
   width: 24px;
   height: 24px;
@@ -116,7 +116,7 @@ function onClick() {
   0%, 100% { opacity: .92; transform: scale(1) }
   50% { opacity: 1; transform: scale(1.08) }
 }
-/* 外圈缓慢旋转的细光环 */
+/* 外圈旋转光环 */
 .ai-orb-ring {
   position: absolute;
   inset: -5px;

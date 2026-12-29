@@ -37,11 +37,10 @@ dify:
   api-url: http://localhost/v1
   api-key: ${DIFY_API_KEY:}
 
-# ── 本地大模型（Ollama）配置：优先调用，离线可用 ──
+# ── 本地大模型配置 ──
 ollama:
   base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
-  # 7b 需 4.37GB 连续显存，在 8GB 显存 WDDM 模式下易 OOM，默认用 3b
+  # 7b 需 4.37GB 显存，8GB 显存下易溢出，默认用 3b
   model: ${OLLAMA_MODEL:qwen2.5:3b}
   enabled: ${OLLAMA_ENABLED:true}
-  # 因子研究助手系统提示：约束回答范围与语气
   system-prompt: 你是富伴WealthMate的基金与因子研究助手。请用简体中文简洁回答基金、因子、多因子模型相关问题；不确定的内容如实说明，不要编造数据。

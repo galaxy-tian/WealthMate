@@ -93,7 +93,7 @@ async function send(text) {
     }
     throw new Error(res.error || '服务暂不可用')
   } catch {
-    // 外部 AI 服务不可用时回退到内置问答引擎，查本地因子/基金数据作答。
+    // 外部助手不可用时改用本地问答
     try {
       messages.value[loadingIdx].content = await answer(query)
     } catch {

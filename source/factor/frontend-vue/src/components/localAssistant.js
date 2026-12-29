@@ -1,10 +1,9 @@
-// 内置 AI 问答引擎：不依赖外部 Dify 服务，查询本地因子/基金数据作答。
-// aiChat（Dify 代理）失败时由 AiAssistantSidebar 回退调用这里的 answer()。
+// 外部助手不可用时按因子库定义作答
 import { getBaseFactors, getDerivativeFactors, getStyleFactors, getFactorPerformance, getFunds } from '../api'
 
 const cache = { factors: null, performance: null, funds: null, at: 0 }
 
-// 因子清单缓存 5 分钟，避免每次提问都打满接口。
+// 因子清单缓存五分钟，减少重复请求。
 async function loadFactors() {
   if (cache.factors && Date.now() - cache.at < 300000) return cache.factors
   const [base, derived, style] = await Promise.all([
@@ -128,11 +127,7 @@ const FALLBACK = '我可以帮你解答因子库相关的问题，试试问：\n
   '· 复合评分是怎么计算的？\n· 动量因子和稳健因子是什么含义？\n· 当前多因子模型表现如何？\n· 收益排名前五的因子有哪些？\n' +
   '也可以直接问某个具体因子的名称，例如「夏普比率」。'
 
-/**
- * 内置问答入口：按关键词匹配知识库，能查数据的就查真实数据作答。
- * @param {string} text 用户问题
- * @returns {Promise<string>} 回答文本
- */
+// 按关键词匹配因子库定义作答，命中数据类问题时查询实际数值。
 export async function answer(text) {
   const q = String(text || '').trim()
   if (!q) return '请输入一个问题。'

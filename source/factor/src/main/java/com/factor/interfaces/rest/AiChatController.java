@@ -10,9 +10,8 @@ import org.springframework.web.client.RestTemplate;
 import java.util.*;
 
 /**
- * 智能聊天助手代理：优先调用本地 Ollama 大模型（离线可用），
- * Ollama 不可用时回退 Dify；两者都不可用则返回失败，由前端内置引擎兜底。
- * 前端 → 后端 → 本地大模型 / Dify Service API
+ * 智能聊天助手代理
+ * 前端 → 后端（隐藏密钥）→ 本地大模型，本地不可用时回退 Dify Service API
  */
 @RestController
 @RequestMapping("/api/ai")
@@ -24,7 +23,6 @@ public class AiChatController {
     @Value("${dify.api-key:app-xxxxx}")
     private String difyApiKey;
 
-    // ── 本地 Ollama 大模型配置 ──
     @Value("${ollama.base-url:http://127.0.0.1:11434}")
     private String ollamaBaseUrl;
 
@@ -52,7 +50,7 @@ public class AiChatController {
         return "wealthmate-factor-" + actorId();
     }
 
-    /** 本地 Ollama 是否可用：探活 /api/tags，短超时内返回才算就绪。 */
+    /** 探活 /api/tags 判断本地模型是否就绪 */
     private boolean ollamaReady() {
         if (!ollamaEnabled) return false;
         try {
@@ -68,16 +66,15 @@ public class AiChatController {
 
     private final RestTemplate rest = new RestTemplate();
 
-    /** 发送聊天消息：本地大模型优先，阻塞模式一次返回，结构对齐前端 res.data.answer */
+    /** 发送聊天消息，本地模型优先，阻塞模式一次返回 */
     @PostMapping("/chat")
     public ResponseEntity<Map<String, Object>> chat(@RequestBody Map<String, Object> body) {
-        actorId(); // 未登录直接抛错
+        actorId();
         String query = Objects.toString(body.getOrDefault("query", ""), "").trim();
         if (query.isBlank()) {
             return ResponseEntity.ok(Map.of("success", false, "error", "请输入问题"));
         }
 
-        // 1) 本地 Ollama 大模型（离线可用，优先）
         if (ollamaReady()) {
             try {
                 String answer = ollamaChat(query);
@@ -89,11 +86,10 @@ public class AiChatController {
                     return ResponseEntity.ok(Map.of("success", true, "data", data));
                 }
             } catch (Exception ignored) {
-                // 本地模型异常时继续尝试 Dify
+                // 本地模型异常时改走 Dify
             }
         }
 
-        // 2) 回退 Dify（需配置 API Key）
         try {
             ResponseEntity<Map> resp = rest.postForEntity(difyBaseUrl + "/chat-messages",
                     difyEntity(query, body), Map.class);
@@ -106,7 +102,7 @@ public class AiChatController {
         }
     }
 
-    /** 调用 Ollama /api/chat，返回模型回复文本。 */
+    /** 调用本地模型 /api/chat 取回复文本 */
     private String ollamaChat(String query) {
         Map<String, Object> req = new LinkedHashMap<>();
         req.put("model", ollamaModel);
@@ -117,7 +113,7 @@ public class AiChatController {
         ));
         req.put("options", Map.of("temperature", 0.3, "num_predict", 1024));
 
-        // 本地推理可能较慢，单独放宽超时到 120 秒。
+        // 本地推理较慢，超时放宽到 120 秒。
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(120000);
@@ -160,14 +156,14 @@ public class AiChatController {
         return ResponseEntity.ok(Map.of("success", true, "data", response.getBody()));
     }
 
-    /** 获取会话列表（本地大模型无会话持久化，返回空列表避免前端报错） */
+    /** 获取会话列表，本地模型无持久化，返回空列表 */
     @GetMapping("/conversations")
     public ResponseEntity<Map<String, Object>> conversations(@RequestParam(defaultValue = "20") int limit) {
         actorId();
         return ResponseEntity.ok(Map.of("success", true, "data", Map.of("data", List.of())));
     }
 
-    /** 删除会话（本地大模型无会话持久化，直接返回成功） */
+    /** 删除会话，本地模型无持久化，直接返回成功 */
     @DeleteMapping("/conversations/{id}")
     public ResponseEntity<Map<String, Object>> deleteConversation(@PathVariable String id) {
         actorId();
