@@ -375,6 +375,7 @@ source/trade/src/main/java/com/example/advisor/factor/service/impl/FactorValueSe
 source/trade/src/main/java/com/example/advisor/factor/service/impl/FactorValueWriteSupport.java
 source/trade/src/main/java/com/example/advisor/factor/service/impl/StyleFactorServiceImpl.java
 source/trade/src/main/java/com/example/advisor/factor/service/impl/StyleProfileServiceImpl.java
+source/trade/src/main/java/com/example/advisor/fund/controller/FundAdminController.java
 source/trade/src/main/java/com/example/advisor/fund/controller/FundAnalyticsController.java
 source/trade/src/main/java/com/example/advisor/fund/controller/FundAnnouncementController.java
 source/trade/src/main/java/com/example/advisor/fund/controller/FundCompanyController.java

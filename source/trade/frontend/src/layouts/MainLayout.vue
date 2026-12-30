@@ -62,8 +62,9 @@ const staticMenus = [
     title: '数据中心',
     path: '/data-center-root',
     children: [
+      { title: '基金数据管理', path: '/fund-data' },
       { title: '计算记录', path: '/factor-calculations' },
-      { title: '导入日志', path: '/factor-import-logs' },
+      { title: '因子导入日志', path: '/factor-import-logs' },
     ],
   },
   { title: '日志审计', path: '/system/operation-logs' },

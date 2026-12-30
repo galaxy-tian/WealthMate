@@ -2,6 +2,12 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export const researchRoutes: RouteRecordRaw[] = [
   {
+    path: 'fund-data',
+    name: 'fund-data-admin',
+    component: () => import('@/views/fund/FundDataAdmin.vue'),
+    meta: { title: '基金数据管理', hidePageTitle: true },
+  },
+  {
     path: 'funds',
     name: 'fund-market',
     component: () => import('@/views/fund/FundMarketView.vue'),

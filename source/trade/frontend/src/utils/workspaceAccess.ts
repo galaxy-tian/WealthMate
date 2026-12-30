@@ -55,7 +55,7 @@ export function canAccessPath(path: string, roles: string[]) {
   if (normalizedPath === '/me') return roles.length > 0
   if (normalizedPath === '/research/me') return isAdminRole(roles) || isResearchRole(roles)
   if (within('/client') || within('/portfolios')) return isClientRole(roles)
-  if (within('/system')) return isAdminRole(roles)
+  if (within('/system') || within('/fund-data')) return isAdminRole(roles)
   if (within('/operation')) return isAdminRole(roles) || isOperationRole(roles)
   if (isResearchWorkspacePath(normalizedPath)) return isAdminRole(roles) || isResearchRole(roles)
   return false
