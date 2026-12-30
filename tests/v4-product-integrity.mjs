@@ -83,7 +83,7 @@ assert(cancelled.approvals[0].auditorName)
 
 const key='hold_'+stamp, name='配权复核 '+stamp
 const basket=await research('/api/me/simulations/'+key,{revision:0,name,ids,weights:[20,20,20,20,20]},'PUT')
-const source=(await research('/quant-api/publish',{key,revision:basket.revision,requestId:key})).digest
+const source=(await research('/quant-api/publish',{ackWarnings:true,key,revision:basket.revision,requestId:key})).digest
 const form={source,factor:'BALANCED',direction:'HIGH',date:''}
 const preview=(await research('/quant-api/handoff/preview',form)).digest
 await research('/quant-api/handoff/submit',{...form,preview})

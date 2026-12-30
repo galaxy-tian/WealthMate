@@ -693,11 +693,13 @@ dialog.findModal{margin:clamp(32px,16dvh,176px) auto auto;max-height:80dvh}
 <link rel="stylesheet" href="/research-board.css">
 <link rel="stylesheet" href="/research-team.css">
 <link rel="stylesheet" href="/portfolio.css">
+<link rel="stylesheet" href="/research-flow.css">
 <body><div id="desk"></div>
 <script type="module">
 import {interval,overlap} from '/analysis.mjs'
 import { explore } from '/explore.js'
 import { createTeam } from '/research-team.js'
+import { createResearchFlow } from '/research-flow.js'
 import { indexSeries } from '/market.js'
 import { createResearchBoard } from '/research-board.js'
 import { createTracking } from '/research-tracking.js'
@@ -756,7 +758,8 @@ function persist(){
 }
 const savedIds=ids=>Array.isArray(ids)&&ids.length>=2&&ids.length<=68&&uniq(ids).length===ids.length
 const sampled=ids=>savedIds(ids)&&ids.every(id=>F(id))
-const validIds=ids=>sampled(ids)&&ids.length<=5
+const validIds=sampled
+const briefIds=ids=>sampled(ids)&&ids.length<=5
 const query=new URLSearchParams(location.search)
 if(query.has('ids')){let ids=uniq(query.get('ids').split(',').map(Number));if(validIds(ids))db.portfolio=portfolio(ids,(query.get('name')||'等权组合').slice(0,40))}
 const fresh=()=>({q:'',type:'',risk:'',dd:'',ret:'',score:'',tag:'',co:'',manager:'',sort:'',asc:false})
@@ -837,11 +840,21 @@ const jump=svg('M5 12h14m-6-6 6 6-6 6'),searchIcon=svg('M17 10a7 7 0 1 1-14 0 7 
 const moreLink=(t,a,v)=>btn(t+jump,a,v,'more')
 const ui={esc,btn,tabs,table,select,moreLink,empty,change,pct,stats,request,action,pop}
 const team=createTeam({...ui,root,$,$$,msg,render,go,launch,F,spark,asof:()=>last,book:()=>book,work:()=>work,saveWork,db,share,primary,field,ops,title,section,hint,download,csv,icons,editing:()=>editingDesk(),toDetail,
- picks:()=>{listTab=4;go(1)},build:()=>{picker('new');$('#onlyTeam').checked=true;refreshPicker()},
+ picks:()=>{listTab=4;go(1)},pick:fundPick,selectionBar,poolPick:id=>flow.poolPick(id),poolBar:()=>flow.poolBar(),build:()=>flow.build(),
  saved:key=>{poolKey=key;toPool(1)},
  editPlan:choice=>choice==='调整权重'?weightEditor('current'):picker('edit'),
  large:p=>{largePlan=p;picker('large')}
 },teamData)
+const flow=createResearchFlow({...ui,primary,team,F,$,$$,msg,render,share,updateSaved,publish,
+ basket:()=>basket,current:()=>pfKey(work.key),
+ digest:p=>p?.portfolioId&&catalog.research.find(r=>{
+   const source=r.packet.body.basket.source
+   return source?.portfolioId===p.portfolioId&&source.revision===p.revision
+ })?.packet.digest,
+ build:ids=>{picker('new');selection=[...ids];$('#onlyTeam').checked=true;refreshPicker()},
+ adjust:p=>{reviewBase=p;picker('review');$('#onlyTeam').checked=true;refreshPicker()},
+ guard:p=>work.key===p.key&&unsavedWork()?offerSave():false
+})
 ui.origin=team.origin
 const board=createResearchBoard(ui),tracking=createTracking(ui)
 let onHome=false
@@ -857,6 +870,12 @@ function headerItems(names, active, action, label) {
  return '<nav aria-label="'+label+'"'+(action==='mainNav'?' class="wm-primary"':'')+'>'+
    names.map((name,i)=>btn(name,action,i,'',i===active?'aria-current="page"':'')).join('')+'</nav>'
 }
+// Action IDs are stable even as the visible order follows the workflow.
+const fundSteps=[[0,'基金筛选'],[1,'基金对比'],[3,'团队基金池'],[6,'构建组合'],[4,'组合分析'],[7,'提交因子分析'],[5,'我的研究'],[2,'公司与经理']]
+function fundNavigation(active){
+ return '<nav aria-label="二级导航">'+fundSteps.map(([id,text])=>btn(text,'fundNav',id,'',
+   id===active?'aria-current="page"':id===6||id===7?'aria-haspopup="dialog"':'')).join('')+'</nav>'
+}
 function navHeader(){
  const here=page===5&&![0,1,2,3].includes(backTo)?1:page===5?backTo:page===6?reportBack:page
  const active=page===5?1:here===10?0:here===4?4:here===11?2:here===12?3:[0,1,2,3,13].includes(here)?1:-1
@@ -869,7 +888,7 @@ function navHeader(){
  ${btn(searchIcon,'findGlobal','','wm-icon','aria-label="全局搜索" title="全局搜索  /" aria-keyshortcuts="/ Control+k Meta+k"')}
  ${signedIn?btn(userIcon,'menu','','wm-icon','aria-label="个人菜单" title="个人菜单" aria-haspopup="true" aria-expanded="false"'):btn(userIcon,'signin','','wm-icon','aria-label="登录或注册" title="登录或注册"')}
  ${signedIn?`<div class="menu" hidden><div class="ident">${profileName()} · 研究分析</div><hr>${items.map(t=>t?btn(...t):'<hr>').join('')}</div>`:''}</div></div>`+
- (active===1?`<div class="wm-secondary">${headerItems(['基金筛选','基金对比','公司与经理','团队基金池','组合分析','我的研究'],sub,'fundNav','二级导航')}</div>`:'')+'</header>'
+ (active===1?`<div class="wm-secondary">${fundNavigation(sub)}</div>`:'')+'</header>'
 }
 let searchMode=0,hitIndex=-1
 const searchTypes=['全部','基金','因子','指数','公司','经理']
@@ -941,7 +960,7 @@ function go(i){
  if(i===9)return
  if(i!==0)syncDraft=false
  if(page===1&&(listTab<=1||listTab===4)&&i!==1){savedY=scrollY;savedX=$('#result .scroll')?.scrollLeft||0;lastList=listTab}
- if(i===2){sel=[...basket];if(page!==1&&page!==2){savedY=0;savedX=0}}
+ if(i===2){if(sel.length<=4)sel=[...basket];if(page!==1&&page!==2){savedY=0;savedX=0}}
  if(i===1&&(listTab<=1||listTab===4)){lastList=listTab;if(page===5)savedY=0}
  if([0,1,2,3].includes(i))mainFund=i
  page=i;render(true)
@@ -951,7 +970,7 @@ function backScreen(){
 }
 function saveWork(){
  db.portfolio=copy(work);db.period=period
- if(syncDraft&&db.draft){Object.assign(db.draft,{ids:[...work.ids],weights:copy(work.weights),period,title:work.name});scheduleDraft()}
+ if(syncDraft&&db.draft&&briefIds(work.ids)){Object.assign(db.draft,{ids:[...work.ids],weights:copy(work.weights),period,title:work.name});scheduleDraft()}
  persist()
 }
 function launch(p,n=period){pfView='detail';homeKey='';work=copy(p);period=n;mode=0;saveWork();go(0)}
@@ -964,7 +983,7 @@ function compareSelected(ids){
 function addToPortfolio(id){
  pfView='detail'
  if(work.ids.includes(id))return go(0)
- if(work.ids.length===5)return picker('edit',id)
+ if(work.ids.length>=68)return picker('edit',id)
  picker('edit');selection.push(id);refreshPicker()
 }
 
@@ -980,7 +999,7 @@ function plot(list,n,kind='ret',combo=false){
  const id=plots.length, labels=dates.slice(-n), lines=list.map((f,i)=>{
   let peak=0
   const arr=kind==='nav'?f.navs.slice(-n):kind==='dd'?f.line.slice(1).map(v=>{peak=Math.max(v,peak);return 100*(v-peak)/(100+peak)}):f.line.slice(1)
-  return {name:f.name,arr,color:colors[i],ret:f.ret,dd:f.dd}
+  return {name:f.name,arr,color:colors[i]||'hsl('+(i*137.51%360)+' 54% 41%)',ret:f.ret,dd:f.dd}
  })
  if(page===0&&combo&&list.length>1){
     lines.forEach((l,i)=>{l.code=list[i].code;l.daily=list[i].r.slice(-n);l.weight=i?share(work,i-1):100})
@@ -1294,6 +1313,31 @@ function intervalAction(kind,info){
  }
  startReport({ids:work.ids,weights:work.weights,period,title:work.name,memo,author:db.author})
 }
+function unsavedWork(){
+ const saved=pfKey(work.key)
+ const signature=p=>JSON.stringify([p.name,p.ids,p.weights,p.reasons])
+ return sampled(work.ids)&&(!saved||signature(work)!==signature(saved))
+}
+function offerSave(){
+ pop('保存后提交因子分析',hint('「'+esc(work.name)+'」还有未保存的修改。请先保存，再核对成分和配置依据。')+
+   action(btn('取消','close'),btn('继续编辑','pfResume'),primary('保存并核对','flowSave')))
+ return true
+}
+function submitEntry(){
+ if(page===0&&pfView==='detail'&&sampled(work.ids)&&!work.archived){
+   if(unsavedWork())return offerSave()
+   return flow.review(pfKey(work.key))
+ }
+ const available=db.saved.filter(p=>!p.archived)
+ const draft=unsavedWork()?btn('继续当前草稿 · '+esc(work.name),'flowDraft'):''
+ const selected=page===3&&pool===1?poolKey:work.key
+ const choices=available.map(p=>[p.key,p.name+' · 第 '+p.revision+' 版 · '+p.ids.length+' 只'])
+ pop('提交因子分析',draft+(available.length?
+   `<div class="form">${label('选择已保存的组合',select('rfSaved',choices,selected,'选择已保存的组合'))}
+   ${hint('先核对成分、权重与团队复评状态，确认后才会正式提交。')}
+   ${action(btn('取消','close'),primary('核对所选版本','flowReview'))}</div>`:
+   empty('暂无已保存的组合。请先构建组合并保存。',primary('构建组合','flowBuild'))))
+}
 function overview(){
  if(pfView==='list')return pfIndex()
  if(pfView==='compare')return pfCompare()
@@ -1301,14 +1345,14 @@ function overview(){
  if(!validIds(work.ids))return empty('尚未选择研究组合。请从基金筛选或已保存的模拟组合开始。',action(primary('选择成分基金','picker','new'),btn('我的模拟组合','poolTab',1)))
  const a=pfCalc(work,period),fs=a.items
  const saved=pfKey(work.key)
- const dirty=!saved||JSON.stringify([work.name,work.ids,work.weights,work.reasons])!==JSON.stringify([saved.name,saved.ids,saved.weights,saved.reasons])
+ const dirty=unsavedWork()
  const crumb=`<div class="pf-crumb">${btn(icons.back+'组合总览','pfHome')}<span>/</span>${select('pfSwitch',[['','切换组合'],...db.saved.filter(p=>validIds(p.ids)&&!p.archived).map(p=>[p.key,p.name])],work.key,'切换组合')}${saved?btn('调整记录','pfHistory',work.key):''}</div>`
  return crumb+`<div class="heading"><div class="titlegroup"><h1>${esc(work.name)}</h1>${saved?.archived?'':btn(icons.pen,'rename','','icon','title="修改组合名称" aria-label="修改组合名称"')}<span class="caption">${fs.length} 只基金　·　${method(work)}</span></div>
- ${action(btn(icons.export+'导出数据','csv','','plain'),btn('生成研究简报','report'),saved?.archived?btn('恢复组合','pfArchive',work.key):dirty?btn('保存组合','saveWork'):'',saved?.archived?'':primary(icons.add+'调整成分','picker','edit'))}</div>`+
- team.context(work)+metrics([['区间收益率',signed(a.ret),tone(a.ret)],['最大回撤',pct(a.dd)],['年化波动率',pct(a.vol)],['夏普比率',pfSharpe(a)]])+`<div class="bar">${tabs(['累计收益','回撤走势'],mode,'mode')}${action(range(period),btn('指标说明','help','','muted'))}</div>`+
+ ${action(btn(icons.export+'导出数据','csv','','plain'),briefIds(work.ids)?btn('生成研究简报','report'):'',saved?.archived?btn('恢复组合','pfArchive',work.key):dirty?btn('保存组合','saveWork'):'',saved?.archived?'':primary(icons.add+'调整成分','picker','edit'))}</div>`+
+ team.context(work)+flow.panel(work,saved,dirty)+metrics([['区间收益率',signed(a.ret),tone(a.ret)],['最大回撤',pct(a.dd)],['年化波动率',pct(a.vol)],['夏普比率',pfSharpe(a)]])+`<div class="bar">${tabs(['累计收益','回撤走势'],mode,'mode')}${action(range(period),btn('指标说明','help','','muted'))}</div>`+
  plot([a,...fs],period,mode?'dd':'ret',true)+(mode?`<div class="sectnote"><strong>回撤复盘</strong>${riskText(a,period)}</div>`:'')+
- section('成分明细',table(['基金名称','基金代码','类型','权重','区间收益','收益贡献','最大回撤','年化波动率','收益走势','配置依据'],fs.map((f,i)=>[fundlink(f),f.code,f.type,pct(share(work,i)),change(f.ret),change(a.parts[i]),pct(f.dd),pct(f.vol),spark(f,colors[i+1]),saved?.archived?esc(work.reasons?.[f.id]?.why||'—'):team.reason(work,f.id)]),[3,4,5,6,7,8]),
- action(saved?.archived?'':btn('配置理由','wmReasons'),saved?.archived?'':btn('编辑权重','weight','current'),btn('加入对比','chooseCompare')))+
+ section('成分明细',table(['基金名称','基金代码','类型','权重','区间收益','收益贡献','最大回撤','年化波动率','收益走势','配置依据'],fs.map((f,i)=>[fundlink(f),f.code,f.type,pct(share(work,i)),change(f.ret),change(a.parts[i]),pct(f.dd),pct(f.vol),spark(f,colors[i%5+1]),saved?.archived?esc(work.reasons?.[f.id]?.why||'—'):team.reason(work,f.id)]),[3,4,5,6,7,8]),
+ action(saved?.archived?'':btn('配置理由','wmReasons'),saved?.archived?'':btn('编辑权重','weight','current'),btn('对比成分基金','chooseCompare')))+
  (mode?`<p class="sectnote">${esc(riskCompare(a))}</p>`:'')
 }
 function riskCompare(a){
@@ -1339,11 +1383,21 @@ function screen(){
  if(listTab===2||listTab===3)return `<div class="between toolhead">${tabs(['基金公司','基金经理'],listTab-2,'directoryTab')}${hint('根据基金样本汇总')}</div>`+directory()
  return `<div class="screen10">${filterPanel()}<div id="result">${resultTable()}</div></div>`
 }
+function fundPick(f){
+ return `<input type="checkbox" data-pick="${f.id}" aria-label="选择${esc(f.name)}" ${sel.includes(f.id)?'checked':''}>`
+}
+function updatePicks(ids){
+ if(ids.length>68)msg('单个组合最多 68 只基金')
+ else sel=ids
+ basket=sel.length<=4?[...sel]:[]
+ for(const box of $$('[data-pick]'))box.checked=sel.includes(+box.dataset.pick)
+ if($('#selected'))$('#selected').innerHTML=selectionBar()
+}
 function selectionBar(){
  const l=sel.length
  if(!l)return ''
- return `<div class="basket between">${row('<b>已选 '+l+' 只</b>',sel.map(i=>btn(`<span>${esc(F(i).name)}</span>`+icons.close,'unpick',i,'name','aria-label="移除'+esc(F(i).name)+'" title="'+esc(F(i).name)+'"')).join(''),btn('清空','clearSel','','muted'))}
- ${action(btn('建立组合','buildSel','','',l<2?'disabled':''),primary('开始对比','compareSel','',l<2||l>4))}</div>`
+ return `<div class="basket between"><div class="rf-selection">${row('<b>已选 '+l+' 只</b>',sel.map(i=>btn(`<span>${esc(F(i).name)}</span>`+icons.close,'unpick',i,'name','aria-label="移除'+esc(F(i).name)+'" title="'+esc(F(i).name)+'"')).join(''),btn('清空','clearSel','','muted'))}<small>对比 2–4 只　·　组合 2–68 只　·　提交因子分析至少 4 只</small></div>
+ ${action(btn('直接试算组合','buildSel','','',l<2?'disabled':''),l>4?btn('选出对比基金','flowSubset'):'',primary('开始对比','compareSel','',l<2||l>4))}</div>`
 }
 function star(f){
  const state=onFav(f.id),name=state?'移出自选':'加入自选'
@@ -1358,7 +1412,7 @@ function resultTable(){
  }
  const heads=['',sort('基金名称','name'),'研究状态','代码','类型',...(rec?['主要特征']:['公司','基金经理']),sort('区间收益','ret'),sort('最大回撤','dd'),sort('年化波动率','vol'),sort('评分','score')]
  const tr=fs.slice((pn-1)*size,pn*size).map(f=>[
- `<span class="markers"><input type="checkbox" data-pick="${f.id}" aria-label="选择${esc(f.name)}" ${sel.includes(f.id)?'checked':''}>${star(f)}</span>`,fundlink(f),team.entry(f),f.code,f.type,
+ `<span class="markers">${fundPick(f)}${star(f)}</span>`,fundlink(f),team.entry(f),f.code,f.type,
  ...(rec?[tags(f).slice(0,2).join('、')||riskNames[f.risk]]:[btn(esc(f.co),'company',f.co,'plain'),f.managers.map(m=>btn(esc(m),'manager',m,'plain')).join('、')||'—']),
  change(f.ret),pct(f.dd),pct(f.vol),btn(f.score,'why',f.id,'plain')])
  const bar=`<div class="between resultHead"><div class="row">${tabs(['全部基金','偏好推荐','团队优选'],listTab,'listMode')}<small>${fs.length} 只　·　截至 ${last}</small>${rec?btn(esc(db.profile.risk)+icons.down,'prefs',1,'subPref'):''}</div>
@@ -1405,7 +1459,7 @@ function distribution(fs,fn){
 }
 
 function compare(){
- const n=comparePeriod,fs=basket.map(i=>stats(F(i),n)),pre=title('基金对比','已选 '+basket.length+' / 4 只',action(btn(icons.add+'选择基金','picker','compare'),btn('保存本次对比','saveCmp','','',fs.length<2?'disabled':''),primary('用所选基金建组合','buildCmp', '',fs.length<2))).replace('<h1>',btn(icons.back+'返回筛选','backScreen','','muted')+'<h1>')
+ const n=comparePeriod,fs=basket.map(i=>stats(F(i),n)),pre=title('基金对比','已选 '+basket.length+' / 4 只',action(btn(icons.add+'选择基金','picker','compare'),btn('保存本次对比','saveCmp','','',fs.length<2?'disabled':''),btn('直接试算组合','buildCmp','','',fs.length<2?'disabled':''))).replace('<h1>',btn(icons.back+'返回筛选','backScreen','','muted')+'<h1>')
  if(fs.length<2)return pre+empty(fs.length?'再添加一只基金即可对比。':'对比列表为空。',primary('继续筛选','backScreen'))
  const top=[...fs].sort((a,b)=>b.ret-a.ret)[0],safe=[...fs].sort((a,b)=>a.dd-b.dd)[0],best=fs.reduce((a,b)=>a.vol<b.vol?a:b)
  let visual=''
@@ -1418,7 +1472,7 @@ function compare(){
   visual=`<div class="pad">${compareMode===4?radar(fs):''}${t}${hint('使用固定 252 日样本，分位越高表示相对表现越好。')}</div>`
  }
  const cols=['基金名称','类型','63 日收益','126 日收益','252 日收益','最大回撤','年化波动率',...(moreCompare?['风险等级','评分','标签']:[]),'操作']
- return pre+`<div class="bar">${tabs(['累计收益','回撤走势','收益柱图','样本分位','能力雷达'],compareMode,'compareMode')}${n&&compareMode<3?range(n):''}</div>`+visual+
+ return pre+flow.comparePanel(basket)+`<div class="bar">${tabs(['累计收益','回撤走势','收益柱图','样本分位','能力雷达'],compareMode,'compareMode')}${n&&compareMode<3?range(n):''}</div>`+visual+
  section('横向指标',table(cols,fs.map(f=>[fundlink(f),f.type,...[63,126,252].map(d=>change(stats(f,d).ret)),pct(f.dd),pct(f.vol),...(moreCompare?[riskNames[f.risk],score(f),tags(f).join('、')||'—']:[]),btn('移除','removeCompare',f.id)]),cols.map((_,i)=>i).slice(2))+
  `<div class="sectnote"><strong>区间差异</strong>${top.name} 收益最高（${change(top.ret)}），${safe.name} 最大回撤最小（${pct(safe.dd)}）。${best.name} 波动率最低（${pct(best.vol)}）。${uniq(fs.map(f=>f.type)).length>1?'所选基金跨类型，风险特征存在差异。':''}</div>`+
  hint('最大回撤与年化波动率按所选 '+n+' 个共同观测日计算。两只以下可重新选取。'),action(btn(moreCompare?'收起指标':'显示更多指标','moreCmp'),btn('清空','clearCmp','','muted')))
@@ -1456,30 +1510,36 @@ function why(id){
 }
 
 // Portfolio editor shared by screening, comparison and the research pool.
-let intent='',pending=null,largePlan=null
+let intent='',pending=null,largePlan=null,reviewBase=null
 function picker(kind,add){
  intent=kind
- selection=kind==='large'?[...largePlan.ids]:kind==='compare'?[...basket]:kind==='new'?[]:kind==='subset'?[...work.ids]:kind==='limit'?[...sel]:kind==='saved'?[...currentSaved().ids]:[...work.ids]
+ selection=kind==='review'?[...reviewBase.ids]:kind==='large'?[...largePlan.ids]:kind==='compare'?[...basket]:kind==='new'?[]:kind==='subset'?[...work.ids]:kind==='saved'?[...currentSaved().ids]:[...work.ids]
  const cmp=['compare','subset'].includes(kind)
  if(kind==='saved'&&!sampled(selection))return msg('请先补齐成分净值后再修改')
- pop(cmp?'选择对比基金':kind==='new'?'新建模拟组合':'调整成分',`<div class="form">
+ pop(cmp?'选择对比基金':kind==='new'?'构建组合':'调整成分',`<div class="form">
  <div class="wm-picker"><label><input type="checkbox" id="onlyTeam"> 仅团队基金池</label>${field('lookup','按基金名称、代码、基金经理查询',add?F(add).code:'','search')}</div>
  <div id="chips"></div><div id="options" class="picklist"></div>
- <div class="between"><span class="hint">${cmp?'对比 2–4 只':['large','saved'].includes(kind)?'保存 2–68 只，变更成分后重置为等权':'等权分析 2–5 只，变更成分后重置为等权'}</span>${action(btn('清空','clearPicker'),primary(cmp?'开始对比':'应用','applyPicker'))}</div></div>`)
+ <div class="between"><span class="hint">${cmp?'对比 2–4 只':'组合 2–68 只，提交至少 4 只。变更成分后重置为等权'}</span>${action(btn('清空','clearPicker'),primary(cmp?'开始对比':kind==='new'?'进入组合分析':kind==='review'?'保存并核对':'应用','applyPicker'))}</div></div>`)
  refreshPicker()
 }
 function refreshPicker(){
  const q=$('#lookup').value
- $('#chips').innerHTML=row('已选 '+selection.length+' 只',...selection.map(i=>btn(F(i).code+' ×','dropPick',i,'','title="'+esc(F(i).name)+'"')))
- $('#options').innerHTML=available().filter(f=>(!$('#onlyTeam')?.checked||team.active(f.id))&&match(f,q)).map(f=>`<label><input type="checkbox" data-opt="${f.id}" ${selection.includes(f.id)?'checked':''}><span>${f.name}</span><span class="muted small">${f.code}</span></label>`).join('')||empty('未匹配到基金')
+ $('#chips').innerHTML=row('已选 '+selection.length+' 只',...selection.map(i=>btn((F(i)?.code||'缺少样本 #'+i)+' ×','dropPick',i,'','title="'+esc(F(i)?.name||'缺少样本')+'"')))
+ $('#options').innerHTML=available().filter(f=>(!$('#onlyTeam')?.checked||team.active(f.id))&&match(f,q)).map(f=>`<label><input type="checkbox" data-opt="${f.id}" ${selection.includes(f.id)?'checked':''}><span>${f.name}</span><span class="muted small">${f.code}</span></label>`).join('')||empty($('#onlyTeam')?.checked?'团队池中没有匹配的基金，可取消勾选「仅团队基金池」查看全部基金。':'未匹配到基金')
 }
 async function applyPicker(){
  if(['compare','subset'].includes(intent))return compareSelected(selection)
- if(['large','saved'].includes(intent)?!sampled(selection):!validIds(selection))return msg(['large','saved'].includes(intent)?'请选择 2 至 68 只基金':'请选择 2 至 5 只基金')
- const base=intent==='large'?largePlan:intent==='saved'?currentSaved():work
- if(['new','limit'].includes(intent))return launch(portfolio(selection))
+ if(!sampled(selection))return msg('请选择 2 至 68 只基金')
+ const base=intent==='review'?reviewBase:intent==='large'?largePlan:intent==='saved'?currentSaved():work
+ if(intent==='new')return launch(portfolio(selection))
  const p={...base,ids:[...selection]}
- if(String(base.ids)!==String(selection)){p.weights=null;if(p.name==='自定义组合')p.name='等权组合'}
+ if(String(base.ids)!==String(selection)){p.weights=null;if(p.reasons)p.reasons=Object.fromEntries(Object.entries(p.reasons).filter(([id])=>p.ids.includes(+id)));if(p.name==='自定义组合')p.name='等权组合'}
+ if(intent==='review'){
+   if(String(base.ids)===String(selection))return flow.review(base)
+   const saved=await updateSaved(p)
+   if(saved){render();return flow.review(saved)}
+   return
+ }
  if(intent==='large'){largePlan=p;weightEditor('large');return}
  if(intent==='saved'){if(!await updateSaved(p))return;render();msg('已保存成分');return}
  launch(p)
@@ -1527,13 +1587,14 @@ async function updateSaved(p){
  if(work.key===saved.key&&validIds(saved.ids)){work=copy(saved);saveWork()}
  persist();await team.sync();return saved
 }
-function savePortfolio(p){
+function savePortfolio(p,onSaved){
  if(p.ids.length<2)return msg('组合至少需要 2 只基金')
  askName('保存到我的研究',p.name,async name=>{
   const key=db.saved.find(a=>a.key===p.key&&!a.archived)?.key||null
   const item=await updateSaved({...p,key,name});if(!item)return
   if(p===work){work=copy(item);saveWork()}
-  render();msg('组合已保存')
+  render();if(onSaved)return onSaved(item)
+  msg('组合已保存')
  })
 }
 function deliveryState(portfolio){
@@ -1557,7 +1618,7 @@ function researchPool(){
    if(p)body+=section(esc(p.name),table(['基金名称','代码','基金公司','基金经理','权重','252 日收益','操作'],p.ids.map((id,i)=>{
     if(!F(id))return ['基金 #'+esc(id),'—','共同样本不足','—',pct(share(p,i)),'—','']
     let f=stats(F(id),252);return [fundlink(f),f.code,f.co,esc(f.manager),pct(share(p,i)),change(f.ret),p.archived?'—':btn('移出组合','dropSaved',id)]
-   }),[4,5,6]),action(btn('加入对比','cmpSaved'),p.archived?'':btn('调整成分','picker','saved'),p.archived?'':btn('编辑权重','weight','saved'),btn('查看组合分析','launchSaved',p.key)))+
+   }),[4,5,6]),action(btn('对比成分基金','cmpSaved'),p.archived?'':btn('调整成分','picker','saved'),p.archived?'':btn('编辑权重','weight','saved'),btn('查看组合分析','launchSaved',p.key)))+
    `<div class="section between"><div><h3>研究交接</h3>${hint('当前 '+p.ids.length+' 只，'+(p.ids.length<4?'至少需要 4 只。':'权重合计 100%。')+'提交前请核对基金与权重。')}</div>${action(p.archived?'':btn('补充成分','picker','saved'),btn('保存快照','handoff','','',p.ids.length<4?'disabled':''),p.archived?btn('恢复组合','pfArchive',p.key):primary('提交因子分析','sendQuant','',p.ids.length<4))}</div>`
  }
  if(pool===2)body=table(['筛选名称','筛选条件','窗口','命中数','保存时间','操作'],db.filters.map(q=>[esc(q.name),esc([q.filter.q,q.filter.type,riskNames[+q.filter.risk],q.filter.co,q.filter.manager,q.filter.tag,q.filter.dd?'回撤≤'+q.filter.dd+'%':'',q.filter.ret?'收益≥'+q.filter.ret+'%':'',q.filter.score?'评分≥'+q.filter.score:''].filter(Boolean).join('、')||'全部样本'),q.period+' 日',q.count,stamp(q.time),ops(btn('重新筛选','restoreFilter',q.key),btn('删除','removeFilter',q.key,'muted'))]),[3,5],'','暂无保存的筛选条件。')
@@ -1576,6 +1637,7 @@ function help(){
  pop('指标口径与说明',`<div class="form"><p>联合数据库提供 ${book.length} 只基金净值，共 ${dates.length} 个共同观测日，截至 ${last}。63、126、252 日均按观测日数截取，和自然月或自然年有差别。</p>${notice}<p><b>区间收益</b>　日涨跌幅逐日复利。组合按设定权重每日再平衡，未计费用。收益正值用红色，负值用绿色。</p><p><b>最大回撤</b>　含期初的历史高点到后续低点的最大跌幅，指标以正数显示，曲线显示水下幅度。<br><b>年化波动率</b>　日收益样本标准差乘以 √252。</p><p><b>夏普比率</b>　无风险利率按 0% 假设，日均收益率乘 252 后除以年化波动率。零波动时不计算。<br><b>收益贡献</b>　各日按期初财富、成分权重和日收益率计算并加总，相加等于区间收益，显示值有舍入差异。<br><b>年化收益率</b>　按 252 个交易日复合折算。<br><b>样本评分</b>　按 252 日收益、回撤控制、波动控制、63 日收益和上涨日占比的样本分位加权。稳健型权重为 15 / 35 / 30 / 10 / 10，平衡型为 25 / 25 / 20 / 20 / 10，进取型为 35 / 15 / 10 / 30 / 10。评分按账户研究偏好计算，风险等级来自基金档案。</p>${hint('低回撤等特征标签取对应分位不低于 75 的样本。仅供实训研究。')}</div>`)
 }
 function startReport(r=null){
+ if(!briefIds(r?.ids||work.ids))return msg('研究简报支持 2 至 5 只基金。完整组合可使用「导出数据」。')
  const freshDraft=()=>({ids:[...work.ids],weights:copy(work.weights),period,title:work.name,memo:'',author:db.author})
  const newDraft=r?{ids:[...r.ids],weights:copy(r.weights||null),period:r.period,title:r.title,memo:r.memo,author:r.author}:freshDraft()
  const d=db.draft
@@ -1591,11 +1653,11 @@ function report(){
   const brief=getReport(viewReport)
   if(!brief)return empty('简报记录已更新，请刷新后重试。')
   const reply=brief.review
-  return title(esc(brief.title),esc(brief.author),action(btn('返回','reportBack'),btn('下载文本','txt',brief.id),btn('打印 / PDF','print'),primary('修订','revise',brief.id,!validIds(brief.ids))))+
+  return title(esc(brief.title),esc(brief.author),action(btn('返回','reportBack'),btn('下载文本','txt',brief.id),btn('打印 / PDF','print'),primary('修订','revise',brief.id,!briefIds(brief.ids))))+
    `<div class="split"><div class="postcopy">${esc(brief.snapshot.replace(/　V\d+(?=\r?\n)/,''))}</div><div>${block('审核结果')}${reply?esc(reply.reviewer)+'　'+esc(reply.result)+'　'+stamp(reply.time)+'<p class="postcopy">'+esc(reply.note)+'</p>':hint('已提交至运营管理工作台，等待管理员审核。')}</div></div>`
  }
  const d=db.draft,read=false
- if(!d||!validIds(d.ids))return empty('当前简报无法计算，请重新选择基金。',btn('返回','reportBack'))
+ if(!d||!briefIds(d.ids))return empty('当前简报无法计算，请重新选择基金。',btn('返回','reportBack'))
  const a=aggregate(reportData(d),d.period)
  const head=title('研究简报','草稿',action(btn('返回','reportBack'),btn('交付档案','poolTab',5),primary('提交审核','deliver')))
  const summary=`<div class="between">${read?'<h2>'+esc(d.title)+'</h2>':row('组合名称',field('repTitle','组合名称',d.title,'text','maxlength=40'))}${read?hint(esc(d.author)+'　'+stamp(d.time)):btn('调整成分','changeDraft')}</div>
@@ -1639,7 +1701,7 @@ function flushDraft(){
 function loadActivity(data,full=false){
  db.reports=data.reports||[]
  db.recent=(data.recent||[]).filter(id=>F(id))
- db.comparisons=(data.comparisons||[]).filter(c=>validIds(c.ids))
+ db.comparisons=(data.comparisons||[]).filter(c=>sampled(c.ids)&&c.ids.length<=4)
  db.filters=(data.filters||[]).filter(c=>c.filter)
 
 
@@ -1722,7 +1784,7 @@ async function deliverBrief(){
 
 
 function refreshResults(){$('#result').innerHTML=resultTable()}
-function clearSel(){sel=[];basket=[];refreshResults()}
+function clearSel(){updatePicks([])}
 function exportCSV(){
  const a=aggregate(work),n=period
  csv(work.name+'-'+last,[['观测日期',work.name+'（%）',...a.items.map((f,i)=>f.code+' '+f.name+' 权重 '+pct(share(work,i))+'（%）')],...dates.slice(-n).map((d,i)=>[d,...[a,...a.items].map(f=>f.line[i+1].toFixed(6))])])
@@ -1731,7 +1793,7 @@ function changeFilter(k,v){
  filter=fresh();filter[k]=v;extra=true;pn=1;listTab=0;lastList=0;go(1)
 }
 function compareEntry(id){
- if(page===1||!basket.length)basket=sel.slice(0,4)
+ if(sel.length<=4&&(page===1||!basket.length))basket=[...sel]
  if(basket.includes(id))return go(2)
  if(basket.length>=4){picker('compare');$('#lookup').value=F(id).code;refreshPicker();msg('已满 4 只，请先移除一只');return}
  basket.push(id);go(2)
@@ -1743,6 +1805,11 @@ function oldComparison(item){
 }
 function handle(a,v=''){
  const i=Number(v),dialog=$('dialog'),cur=currentSaved()
+ if(a==='flowReview')return flow.review(pfKey($('#rfSaved').value))
+ if(a==='flowSave')return savePortfolio(work,p=>flow.review(p))
+ if(a==='flowDraft')return offerSave()
+ if(a==='flowSubset'){picker('subset');selection=[...sel];return refreshPicker()}
+ if(a.startsWith('flow'))return flow.handle(a,v)
  if(a.startsWith('pf'))return pfAction(a,v)
  if(a.startsWith('wm'))return team.handle(a,v)
  switch(a){
@@ -1767,8 +1834,10 @@ function handle(a,v=''){
   return go([10,1,11,12,4][i])
  case 'fundNav':
   if(i===0){if(page===1&&[2,3].includes(listTab))savedY=0;return backScreen()}
-  if(i===1)return go(2)
-  if(i===3)return go(13)
+  if(i===1)return page===1&&sel.length>4&&!basket.length?handle('flowSubset'):go(2)
+  if(i===3)return page===2&&basket.some(id=>team.active(id))?flow.handle('flowTeam'):go(13)
+  if(i===6)return page===2?flow.buildFromComparison():flow.build()
+  if(i===7)return submitEntry()
   if(i===4){pfFilter=0;pfQuery='';return pfAction('pfHome')}
   if(i===2){listTab=2;finder='';return go(1)}
   return toPool(0)
@@ -1803,7 +1872,7 @@ function handle(a,v=''){
  case 'dataHub':return location.assign('/dashboard')
  case 'progress':tracking.reset();return go(12)
  case 'analyze':return factorDesk('research-handoff',v)
- case 'sendQuant':{const p=copy(cur);return confirmAction('提交因子分析','将「'+p.name+'」的 '+p.ids.length+' 只基金及当前权重提交到研究组合分析。后续编辑不会改变本次版本。',()=>publish(p))}
+ case 'sendQuant':return flow.review(cur)
  case 'legacy':return confirmAction('导入旧版个人记录','仅导入本机旧版同账号的筛选、对比和浏览记录，排除示例。原本机数据保留。',()=>changeActivity('/history/import',legacy(),'已导入历史记录'))
  case 'help':return help()
  case 'close':return close()
@@ -1837,9 +1906,9 @@ function handle(a,v=''){
  case 'resetFilter':filter=fresh();extra=false;pn=1;break
  case 'sort':filter.asc=filter.sort===v?!filter.asc:false;filter.sort=v;pn=1;return refreshResults()
  case 'pn':pn=i;refreshResults();scrollTo(0,0);return
- case 'unpick':sel=sel.filter(x=>x!==i);basket=[...sel];return refreshResults()
+ case 'unpick':return updatePicks(sel.filter(x=>x!==i))
  case 'clearSel':return clearSel()
- case 'buildSel':if(sel.length>5)return picker('limit');if(!validIds(sel))return msg('请选择 2 至 5 只基金');return launch(portfolio(sel))
+ case 'buildSel':if(!validIds(sel))return msg('请选择 2 至 68 只基金');return launch(portfolio(sel))
  case 'compareSel':return compareSelected(sel)
  case 'fav':return toggleFavorite(i)
  case 'saveFilter':{
@@ -1865,8 +1934,8 @@ case 'findPerson':finder=$('#finder').value.trim();break
  case 'addWork':return addToPortfolio(i)
  case 'compareMode':compareMode=i;break
  case 'moreCmp':moreCompare=!moreCompare;break
- case 'clearCmp':basket=[];sel=[];break
- case 'removeCompare':basket=basket.filter(id=>id!==i);sel=[...basket];break
+ case 'clearCmp':basket=[];if(sel.length<=4)sel=[];break
+ case 'removeCompare':basket=basket.filter(id=>id!==i);if(sel.length<=4)sel=[...basket];break
  case 'buildCmp':return launch(portfolio(basket),comparePeriod)
  case 'saveCmp':{
   if(basket.length<2)return msg('请先选择至少两只基金')
@@ -1879,10 +1948,7 @@ case 'findPerson':finder=$('#finder').value.trim();break
  case 'launchSaved':{
   const p=db.saved.find(x=>x.key===v)
   if(!p)return msg('当前组合不存在，请刷新')
-  if(!sampled(p.ids)||p.ids.length>5){
-   sel=p.ids.filter(F)
-   if(sel.length<2)return msg('具有共同样本的成分不足两只')
-   picker('limit');return msg('已保留全部成分，请选择其中 2 至 5 只作分析。')}
+  if(!sampled(p.ids))return msg('部分成分缺少共同净值样本，请先补齐再分析。')
   return launch(copy(p),252)
  }
   case 'deleteSaved':return confirmAction('删除组合','交接快照和已归档简报会保留。',async()=>{
@@ -1978,9 +2044,14 @@ root.addEventListener('change',({target:t})=>{
  if(t.id==='trend-factor')return board.changeFactor(t.value)
  if(t.id==='factor-order')return board.changeOrder(t.value)
  
- if(t.dataset.pick){if(t.checked&&sel.length>=4){t.checked=false;return msg('最多同时对比 4 只基金，请先移除一只')}sel=toggle(sel,+t.dataset.pick);basket=[...sel];$('#selected').innerHTML=selectionBar()}
+ if(t.dataset.pick)updatePicks(toggle(sel,+t.dataset.pick))
+ if(t.dataset.poolPick)flow.changePool(+t.dataset.poolPick,t.checked)
  if(t.id==='onlyTeam')refreshPicker()
- if(t.dataset.opt){selection=toggle(selection,+t.dataset.opt);refreshPicker()}
+ if(t.dataset.opt){
+   const max=['compare','subset'].includes(intent)?4:68
+   if(t.checked&&selection.length>=max){t.checked=false;return msg('最多选择 '+max+' 只基金，请先移除一只')}
+   selection=toggle(selection,+t.dataset.opt);refreshPicker()
+ }
  if(['ftype','frisk','fdd','fco','fmanager','ftag','fret','fscore'].includes(t.id)){readFilter();refreshResults()}
  if(t.id==='peer'){detailPeer=+t.value;render()}
  if(t.id==='author'){db.author=t.value;db.draft.author=t.value;scheduleDraft()}
@@ -2038,14 +2109,15 @@ async function downloadSnapshot(d){
  }catch(error){msg(error.message)}
 }
 let sending=false
-async function publish(p){
+async function publish(p,ackWarnings=false){
  if(sending)return
  sending=true
  try{
-  const packet=await jointCall('publish',{key:p.key,revision:p.revision,requestId:crypto.randomUUID()})
+  const packet=await jointCall('publish',{key:p.key,revision:p.revision,requestId:crypto.randomUUID(),ackWarnings})
   if(!catalog.research.some(r=>r.packet.digest===packet.digest))catalog.research.unshift({packet})
   if(!db.deliveries.find(d=>d.digest===packet.digest))db.deliveries.unshift({id:uid(),item:p,packet,digest:packet.digest,time:now()})
-  p.published=p.delivered=true;persist();await team.sync();render();pop('已提交因子分析',`<h3>${esc(p.name)}</h3><p>${p.ids.length} 只基金　·　交接编号 ${packet.digest.slice(0,12)}</p>`+action(btn('查看进度','progress'),primary('进入研究组合分析','analyze',packet.digest)))
+  for(const item of [p,work,...db.saved])if(item.key===p.key&&item.revision===p.revision)item.published=item.delivered=true
+   persist();await team.sync();render();pop('已提交因子分析',`<h3>${esc(p.name)}</h3><p>${p.ids.length} 只基金　·　交接编号 ${packet.digest.slice(0,12)}</p>`+action(btn('查看进度','progress'),primary('进入研究组合分析','analyze',packet.digest)))
  }catch(err){msg(err.message)}finally{sending=false}
 }
 function stateOf(e){return ({DRAFT:'产品草稿',SUBMITTED:'待复核',TERMINATED:'已终止',LISTED:'已上架',REJECTED:'已驳回',OFFLINE:'已下架',SUSPENDED:'暂停中',APPROVED:'待上架'})[e.productStatus]||(e.productId?'产品审核中':e.backtestId?'回测完成':e.strategyId?'策略已接收':'待接收')}
@@ -2063,7 +2135,7 @@ function legacy(){
  try{
   const local=JSON.parse(localStorage.getItem('wealthmate-v3-'+me.id)||'{}')
   const filters=(local.filters||[]).filter(x=>x.key!=='f1').reverse()
-  const comparisons=(local.comparisons||[]).filter(x=>x.key!=='c1'&&validIds(x.ids)).reverse()
+  const comparisons=(local.comparisons||[]).filter(x=>x.key!=='c1'&&sampled(x.ids)&&x.ids.length<=4).reverse()
   const recent=(local.recent||[]).filter(x=>F(x)).reverse()
   return (filters.length+comparisons.length+recent.length)?{filters,comparisons,recent}:null
  }catch{return null}

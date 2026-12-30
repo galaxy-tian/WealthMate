@@ -14,7 +14,8 @@ export function screening(ui){
    const c=cfg()
    return `<div class="sc-banner"><div>${ui.tabs(['全部基金','偏好推荐','团队优选'],2,'listMode')}</div>${action(button(c.name+'　入池标准','Rule'),button('团队基金池　›','Pool',0))}</div>
    <div class="sc-filters">${field('scQ','名称或代码',query,'search')}${select('scType',[['','全部类别'],...groups.map((g,i)=>[i,g])],type,'基金类型')}${select('scState',[['','全部评估结果'],'正式入池','重点观察','暂不推荐','未通过'],status,'评估建议')}
-   <label><input id="scOnly" type="checkbox" ${onlyNew?'checked':''}>仅看未入池</label><small id="scCount"></small></div><div id="scRows">${rows()}</div>`
+   <label><input id="scOnly" type="checkbox" ${onlyNew?'checked':''}>仅看未入池</label><small id="scCount"></small></div><div id="scRows">${rows()}</div>
+   <div id="selected">${ui.selectionBar()}</div>`
  }
  function rows(){
    const order=['正式入池','重点观察','暂不推荐','未通过']
@@ -25,18 +26,21 @@ export function screening(ui){
    return `<div class="sc-line"><b>${list.length} 只基金</b>　·　建议入池 ${list.filter(f=>score(f.id).advice==='正式入池').length} 只　·　重点观察 ${list.filter(f=>score(f.id).advice==='重点观察').length} 只　　截至 ${e(ui.asof())}</div>`+
     table(['基金名称 / 代码','比较范围','252 日收益','最大回撤','年化波动','团队评分','评估建议','操作'],list.map(f=>{
      const x=score(f.id),m=x.values||[]
-     return [`<div class="wm-stack">${btn(e(f.name),'detail',f.id,'fund')}<small>${f.code}</small></div>`,e(x.scope||'—')+' · '+(x.n||0)+' 只',m.length?ui.change(m[0]):'—',pct(m[1]),pct(m[2]),scoreLink(f.id),`<span class="sc-mark sc-${order.indexOf(x.advice)}">${e(badge(x))}</span>`,
+     return [`<div class="wm-fund-choice">${ui.pick(f)}<div class="wm-stack">${btn(e(f.name),'detail',f.id,'fund')}<small>${f.code}</small></div></div>`,e(x.scope||'—')+' · '+(x.n||0)+' 只',m.length?ui.change(m[0]):'—',pct(m[1]),pct(m[2]),scoreLink(f.id),`<span class="sc-mark sc-${order.indexOf(x.advice)}">${e(badge(x))}</span>`,
        action(button('查看依据','Assess',f.id),active(f.id)?button('已在池','File',f.id):x.errors.length?'':button('加入基金池','Edit',f.id))]
     }),[2,3,4,5],'sc-grid','没有符合条件的基金，请调整筛选条件。')
  }
  function rules(){
    const c=cfg()
    if(!c)return msg('请刷新后重试')
+   const policy=(get().publishPolicy??c.publishPolicy)==='warn'?'warn':'strict'
    const num=(id,t,val,min=0,max=100)=>field('sc'+id,t,val,'number',`min="${min}" max="${max}" step="1"`)
    draw('团队入池标准',`<div>${block('选基策略','团队共享')}
    <div class="sc-presets">${Object.keys(presets).map(t=>button(t,'Preset',t,c.name===t?'sc-on':'')).join('')}</div></div>
    <div>${block('同类分位权重','<span id="scTotal">合计 100%</span>')}<div class="sc-weights">${metrics.map((m,i)=>label(m,num('W'+i,m,c.weights[i]))).join('')}</div></div>
    <div class="wm-cols two">${label('正式入池参考分',num('Formal','正式入池参考分',c.formal,1))}${label('重点观察参考分',num('Observe','重点观察参考分',c.observe,0,99))}${label('最高风险等级',select('scRisk',[1,2,3,4,5].map(n=>[n,'R'+n]),c.risk,'风险上限'))}${label('默认复评周期（天）',num('Days','复评周期',c.days,1,730))}</div>
+   <div>${label('交接策略',select('scPublishPolicy',[['strict','严格校验，全部符合后提交'],['warn','提醒确认，核对例外后提交']],policy,'交接策略'))}
+   ${hint('提交因子分析时，逐只检查基金是否正式入池、是否填全组合作用和配置依据、是否还有待复评事项。严格模式须通过全部检查，提醒模式下有例外时须再次确认。')}</div>
    <div>${block('类别准入','252 个共同观测日')}<div class="sc-limit"><small>允许研究</small><small>最大回撤上限 %</small><small>年化波动上限 %</small>
    ${groups.map((t,i)=>`<label><input type="checkbox" id="scAllow${i}" ${c.limits[i][0]?'checked':''}>${t}</label>${num('D'+i,t+'回撤',c.limits[i][1],1)}${num('V'+i,t+'波动',c.limits[i][2],1,500)}`).join('')}</div></div>
    ${hint('同一细分类不足 5 只时扩大至同一大类。少于 3 只不评分。回撤和波动越低越优，其余指标越高越优。固收指数按债券型核验。')}
@@ -57,7 +61,7 @@ export function screening(ui){
    const limits=groups.map((_,i)=>[+$('#scAllow'+i).checked,+value('scD'+i),+value('scV'+i)])
    if(w.reduce((a,b)=>a+b,0)!==100)return msg('五项权重须合计 100%')
    if(+value('scFormal')<=+value('scObserve'))return msg('正式入池参考分须高于观察线')
-   return write('rule',{version:+v,name,weights:w,limits,risk:+value('scRisk'),days:+value('scDays'),formal:+value('scFormal'),observe:+value('scObserve')},n=>msg('已启用团队标准，在池基金已重新评估'))
+   return write('rule',{version:+v,name,weights:w,limits,risk:+value('scRisk'),days:+value('scDays'),formal:+value('scFormal'),observe:+value('scObserve'),publishPolicy:value('scPublishPolicy')},n=>msg('已启用团队标准，在池基金已重新评估'))
  }
  function explain(x){
    if(!x?.rank)return ['有效样本不足，无法计算同类分位。','补齐数据后再评估。']

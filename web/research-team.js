@@ -18,6 +18,8 @@ export function createTeam(ui,initial){
  const state=s=>`<span class="wm-state ${s==='重点观察'?'attention':s==='已移出'?'off':''}">${e(s)}</span>`
  const when=s=>e(s?.slice(0,16)||'—')
  const draw=(t,html,wide=false)=>{pop(t,'<div class="wm-body">'+html+'</div>',wide);$('dialog').classList.add('wm-sheet');$('.dialogbody').scrollTop=0}
+  // A different dialog replaces this node, so a cancelled form cannot affect the next edit.
+  const forms=new WeakMap(),currentForm=()=>$('dialog[open] .wm-body')
  const stack=(h,b)=>`<div class="wm-stack"><div>${h}</div><small>${b}</small></div>`
  const text=(s,max=50)=>`<span class="wm-wrap" title="${e(s)}">${e(s?.length>max?s.slice(0,max)+'…':s||'—')}</span>`
  const fund=f=>stack(F(f.fund)?btn(e(f.name),'detail',f.fund,'fund'):e(f.name),e(f.code)+'　'+e(f.type))
@@ -69,7 +71,8 @@ export function createTeam(ui,initial){
    const rows=data.pool.filter(f=>(poolTab?f.state===states[poolTab]:active(f.fund))&&(!query||(f.code+f.name).toLowerCase().includes(query.toLowerCase())))
    return table(['基金名称 / 代码','研究状态','入池理由','63 日走势 / 收益','关联组合','团队评分','下次复评','操作'],rows.map(f=>{
      const id=f.fund,n=waiting(id).length
-     return [fund(f),state(f.state),text(f.thesis,36),trend(id),button(related(id).length+' 个','Related',id),sc.scoreLink(id),
+     const name=active(id)?`<div class="wm-fund-choice">${ui.poolPick(id)}${fund(f)}</div>`:fund(f)
+     return [name,state(f.state),text(f.thesis,36),trend(id),button(related(id).length+' 个','Related',id),sc.scoreLink(id),
        active(id)?n?button(n+' 项待复评','Pending',id,'wm-warn'):f.due:'—',
        ops(button('档案','File',id),active(id)?button('登记异动','Event',id):'',button(active(id)?'编辑':'重新入池','Edit',id))]
    }),[],'wm-table wm-pool','暂无匹配基金')+(!rows.length&&!query&&!poolTab?hint('可从智能选基开始研究。体验完整案例请运行「一键体验.cmd」进入独立演示库。'):'')
@@ -77,7 +80,8 @@ export function createTeam(ui,initial){
  function pool(){
    return title('团队基金池',live().length+' 只在池　·　'+live().filter(f=>f.state==='重点观察').length+' 只重点观察　·　'+new Set(waiting().map(t=>t.fund)).size+' 只待复评',
     action(button('入池标准','Rule'),button('智能选基','Picks'),button('构建组合','Build'),primary(icons.add+'新增基金','wmAdd')))+
-    `<div class="wm-tools">${tabs(states,poolTab,'wmPool')}${field('wmSearch','基金名称或代码',query,'search')}</div><div id="wmRows">${poolRows()}</div>`
+   `<div class="wm-tools">${tabs(states,poolTab,'wmPool')}${field('wmSearch','基金名称或代码',query,'search')}</div><div id="wmRows">${poolRows()}</div>
+   <div id="poolSelected">${ui.poolBar()}</div>`
  }
  function choose(){
    draw('新增基金',field('wmFind','搜索基金名称或代码','','search')+'<div id="wmOptions"></div>')
@@ -86,6 +90,13 @@ export function createTeam(ui,initial){
  function choices(){
    const q=value('wmFind').toLowerCase()
    $('#wmOptions').innerHTML=ui.book().filter(f=>!active(f.id)&&(f.name+f.code).toLowerCase().includes(q)).map(f=>button(`<small>${f.code}</small><span>${e(f.name)}</span><b>入池</b>`,'Edit',f.id,'plain wm-option')).join('')||empty('没有可添加的基金')
+ }
+ function openEntry(id,onDone){
+   id=Number(id)
+   if(!F(id)&&!find(id))return msg('未找到这只基金，请刷新后重试')
+   edit(id)
+   const form=currentForm()
+   if(onDone&&form?.querySelector('[data-a="wmSave"]'))forms.set(form,{onDone})
  }
  function edit(id){
    const p=find(id),f=F(id)||p,x=sc.score(id),newItem=!active(id)
@@ -170,13 +181,13 @@ export function createTeam(ui,initial){
  }
 
 
- function reasons(id){
-   const p=work()
+ function openReasons(p,onApply,id){
    draw('组合配置理由',hint('随组合一同保存，每个版本独立保留。')+p.ids.map((fid,i)=>{
      const r=p.reasons?.[fid]
-     return `<section><h3>${e(F(fid).name)}　<small>${+ui.share(p,i).toFixed(4)}%</small></h3>
+     return `<section><h3>${e(F(fid)?.name||find(fid)?.name||'基金 #'+fid)}　<small>${+ui.share(p,i).toFixed(4)}%</small></h3>
      <div class="wm-decision-row">${field('role'+fid,'组合中的作用',r?.role,'text','maxlength="40" list="wmRoles"')}${field('why'+fid,'配置依据',r?.why,'text','maxlength="300"')}</div></section>`
    }).join('')+'<datalist id="wmRoles"><option>核心配置</option><option>风险缓冲</option><option>收益增强</option><option>分散风险</option></datalist>'+foot('应用至组合','Apply'),true)
+   forms.set(currentForm(),{p,onApply})
    if(id)$('#role'+id)?.focus()
  }
  function origin(t){
@@ -203,13 +214,14 @@ export function createTeam(ui,initial){
  function watch(){
    setInterval(()=>{if(!ui.editing()&&!saving)sync(true)},20000)
  }
- async function write(path,payload,after){
+ async function write(path,payload,after,form){
    if(saving)return
    saving=true;seq++
    try{
      const id=await request('/api/team/'+path,'POST',payload)
      if(!await sync())return
-     render();after?.(id)
+     if(form&&form!==currentForm())return
+     render();await after?.(id)
    }catch(err){msg(err.message)}
    finally{saving=false}
  }
@@ -254,11 +266,16 @@ export function createTeam(ui,initial){
     case 'wmRemove':return draw('移出基金池',hint('移出「'+e(f.name)+'」后停止自动监测。原研究记录和组合配置将保留。')+foot('确认移出','Retire',id))
     case 'wmRetire':return write('pool',{...f,state:'已移出'},()=>msg('已移出，历史记录保留'))
     case 'wmSave':{
+      const form=currentForm(),onDone=forms.get(form)?.onDone
       const number=k=>value('wm'+k)===''?null:Number(value('wm'+k))
       if(!value('wmThesis')||!value('wmRisk'))return msg('请填写入池理由和主要风险')
       if(!Number.isInteger(number('Cycle')))return msg('复评周期应填写整天数')
       if($('#scJudge')&&!$('#scJudge').hidden&&!value('scReason'))return msg('请补充人工判断依据')
-      return write('pool',{fund:id,ruleVersion:data.rule.version,evaluated:sc.score(id),judgment:value('scReason'),rev:f?.rev||0,state:value('wmState'),cycle:number('Cycle'),thesis:value('wmThesis'),risk:value('wmRisk'),due:value('wmDue'),dd:number('dd'),vol:number('vol'),floorRet:number('floorRet')},()=>{if(poolTab&&states[poolTab]!==find(id).state){poolTab=0;render()}msg('已保存至团队基金池')})
+      return write('pool',{fund:id,ruleVersion:data.rule.version,evaluated:sc.score(id),judgment:value('scReason'),rev:f?.rev||0,state:value('wmState'),cycle:number('Cycle'),thesis:value('wmThesis'),risk:value('wmRisk'),due:value('wmDue'),dd:number('dd'),vol:number('vol'),floorRet:number('floorRet')},()=>{
+        if(poolTab&&states[poolTab]!==find(id).state){poolTab=0;render()}
+        msg('已保存至团队基金池')
+        return onDone?.(id)
+      },form)
     }
     case 'wmScan':return write('scan',{},()=>msg('检测完成，当前待复评 '+waiting().length+' 项'))
     case 'wmEvent':return event(id)
@@ -280,10 +297,13 @@ export function createTeam(ui,initial){
     case 'wmExport':return exportReview(id)
     case 'wmAdjust':return adjust(v)
     case 'wmSaved':return ui.saved(v)
-    case 'wmReasons':return reasons(id)
+    case 'wmReasons':return openReasons(work(),null,id)
     case 'wmApply':{
-      const p=work()
-      p.reasons=Object.fromEntries(p.ids.map(i=>[i,{role:value('role'+i),why:value('why'+i)}]))
+      const {p,onApply}=forms.get(currentForm())||{}
+      if(!p)return
+      const reasons=Object.fromEntries(p.ids.map(i=>[i,{role:value('role'+i),why:value('why'+i)}]))
+      if(onApply)return onApply({...p,reasons})
+      p.reasons=reasons
       ui.saveWork();render();msg('配置依据已应用，点击「保存组合」归档');return
     }
    }
@@ -295,5 +315,5 @@ export function createTeam(ui,initial){
  })
  root.addEventListener('change',({target:t})=>{if(t.id==='wmState'&&$('#scJudge'))$('#scJudge').hidden=sc.score(+$('.wm-foot [data-a=wmSave]').dataset.v)?.advice===t.value
  if(t.id==='wmFilter'){filter=t.value;render()}})
- return {waiting,event,picks:sc.picks,entry,active,pool,monitor,detail,handle,home,summary,reason,context,origin,sync,watch}
+ return {waiting,event,picks:sc.picks,entry,active,pool,monitor,detail,handle,home,summary,reason,context,origin,sync,watch,openEntry,openReasons,getData:()=>data}
 }

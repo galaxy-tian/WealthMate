@@ -14,12 +14,13 @@ const ticks=(a,b,steps)=>{
 export function explore({lines,kind,esc,labels,comparison=false,onAction}){
  const total=labels.length,dd=kind==='dd'
  let start=0,n=total,cursor=total-1,showTip=false,highlight=-1,drag,anim=0,currentN=n
- const hidden=new Set()
+ const large=!comparison&&lines.length>6
+ const hidden=new Set(large?lines.slice(1).map((_,i)=>i+1):[])
  let moving=false,pinned=false,manual=false,closed=false,brushing=false,timer,focus=0,summaries={}
- const legend=lines.map((l,i)=>`<button type="button" data-series="${i}" aria-pressed="true" title="点击切换显示"><i style="background:${l.color}"></i><span>${esc(l.name)}</span><strong style="color:${dd?'inherit':l.ret>0?'var(--up)':'var(--down)'}">${dd?l.dd.toFixed(2)+'%':signed(l.ret)}</strong></button>`).join('')
+ const legend=lines.map((l,i)=>`<button type="button" data-series="${i}" aria-pressed="${!hidden.has(i)}" title="点击切换显示"><i style="background:${l.color}"></i><span>${esc(l.name)}</span><strong style="color:${dd?'inherit':l.ret>0?'var(--up)':'var(--down)'}">${dd?l.dd.toFixed(2)+'%':signed(l.ret)}</strong></button>`).join('')
  const el=document.createElement('section')
  el.className='ex-chart'
- el.innerHTML=`<div class="legend">${legend}</div>
+ el.innerHTML=`${large?'<p class="hint">组合指标按全部 '+(lines.length-1)+' 只成分计算。默认显示组合曲线，点选图例可叠加成分走势。</p>':''}<div class="legend${large?' rf-legend':''}">${legend}</div>
  <div class="ex-tools"><span class="ex-window"></span><span class="ex-hint">滚轮缩放 · 拖动平移 · 双击还原</span>
  <button type="button" data-zoom="brush" aria-pressed="false">区间分析</button><button type="button" data-zoom="box">收益分布</button><button type="button" data-zoom="out" title="缩小" aria-label="缩小">−</button><button type="button" data-zoom="in" title="放大" aria-label="放大">＋</button><button type="button" data-zoom="reset" title="还原全部" aria-label="还原全部">↺</button><button type="button" data-zoom="full" aria-label="切换全屏" title="切换全屏">⛶</button></div>
  <div class="ex-main" tabindex="0" role="group" aria-label="组合趋势。加减号缩放，左右键移动，Home 还原"><svg class="ex-trend"></svg><div class="ex-tooltip" hidden></div><div class="pf-brush" hidden></div>

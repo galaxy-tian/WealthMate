@@ -33,7 +33,7 @@ async function publish(key,name,codes,weights,revision=0,origin){
    p=await r('/api/me/simulations/'+key,{revision,name,ids,weights,reasons,origin},'PUT')
  }
  if(p.revision!==revision+1)return
- return (await r('/quant-api/publish',{key,revision:p.revision,requestId:key+'v'+p.revision})).digest
+ return (await r('/quant-api/publish',{ackWarnings:true,key,revision:p.revision,requestId:key+'v'+p.revision})).digest
 }
 async function send(source,reject=false){
  if(!source)return

@@ -35,7 +35,7 @@ export function createTracking(ui) {
     action(btn('查看详情','resultDetail',key(t)),!f?btn('去分析','analyze',t.source):'')]
   })
   return table(['研究组合','分析因子','提交时间','当前进度','回测收益','最大回撤','关联产品','操作'],rows,[4,5],'rt-list',records.length?'没有符合该状态的研究组合':
-   '暂无正式提交的研究组合。请在「我的研究」选择包含 4 至 5 只基金的模拟组合，点击「提交因子分析」。<br>'+btn('前往我的模拟组合','poolTab',1))
+   '暂无正式提交的研究组合。请在「组合分析」保存 4 至 68 只基金的组合，核对后点击「提交因子分析」。<br>'+btn('前往我的模拟组合','poolTab',1))
  }
  function nextStep(t){
   const messages={

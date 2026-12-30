@@ -83,6 +83,10 @@ public class TeamController {
     private ObjectNode scores(ObjectNode c,boolean refresh){
         return Screening.evaluate(market(refresh),c,c.get("version").intValue());
     }
+    static String publishPolicy(String configured){
+        if(configured==null)configured=System.getenv("WM_PUBLISH_DEFAULT");
+        return "warn".equals(configured)?"warn":"strict";
+    }
     @PostMapping("/rule") @Transactional
     public ApiResponse<?> updateRule(@RequestHeader("Authorization") String token,@RequestBody JsonNode body){
         long uid=actor(token);
@@ -91,6 +95,11 @@ public class TeamController {
         require(body.path("version").asInt()==version,"标准已被更新，请刷新后重试");
         var config=body.deepCopy();
         Screening.validate(config);
+        if(config.has("publishPolicy")){
+            require(Set.of("strict","warn").contains(config.path("publishPolicy").asText()),"交接规则仅支持严格校验或提醒确认");
+        }else if(prev.has("publishPolicy")){
+            ((ObjectNode)config).set("publishPolicy",prev.get("publishPolicy"));
+        }
         ((ObjectNode)config).remove("version");
         db.update("INSERT INTO wm_screen_rule(version,config,author) VALUES(?,?,?)",version+1,config.toString(),uid);
         monitor();
@@ -174,7 +183,7 @@ public class TeamController {
     public ApiResponse<?> all(@RequestHeader("Authorization") String token){
         long user=actor(token);
         var c=rule(false);
-        return ApiResponse.ok(Map.of("rule",c,"scores",scores(c,false),"versions",rows("SELECT version,config,CAST(created AS CHAR) created FROM wm_screen_rule ORDER BY version DESC"),"today",LocalDate.now().toString(),"pool",rows(POOL+" ORDER BY t.changed DESC,t.fund"),
+        return ApiResponse.ok(Map.of("publishPolicy",publishPolicy(c.path("publishPolicy").textValue()),"rule",c,"scores",scores(c,false),"versions",rows("SELECT version,config,CAST(created AS CHAR) created FROM wm_screen_rule ORDER BY version DESC"),"today",LocalDate.now().toString(),"pool",rows(POOL+" ORDER BY t.changed DESC,t.fund"),
           "links",links(),"history",rows("""
           SELECT l.id,l.fund,l.payload,l.verb,CAST(l.created AS CHAR) stamp,COALESCE(NULLIF(u.display_name,''),u.username) author
           FROM wm_team_log l JOIN ua_user u ON u.id=l.actor ORDER BY l.id DESC

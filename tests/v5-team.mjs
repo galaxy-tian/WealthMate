@@ -38,7 +38,7 @@ draft.weights[k]=+(draft.weights[k]-0.1).toFixed(4)
 draft.weights[j]=+(draft.weights[j]+0.1).toFixed(4)
 const saved=await r(url,draft,'PUT')
 assert.deepEqual(saved.reasons,draft.reasons)
-const src=await r('/quant-api/publish',{key,revision:1,requestId:key})
+const src=await r('/quant-api/publish',{ackWarnings:true,key,revision:1,requestId:key})
 assert.ok((await snapshot()).plans.some(x=>x.eventId===id&&x.digest===src.digest))
 const form={source:src.digest,factor:'BALANCED',direction:'HIGH',date:''}
 const preview=await r('/quant-api/handoff/preview',form)

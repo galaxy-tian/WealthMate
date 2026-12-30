@@ -149,6 +149,8 @@ try{
  console.log('3 / 4   正在启动基金、因子和交易服务。')
  const internalKey=randomBytes(32).toString('hex')
  const env={...process.env,ADVISOR_DB_URL:'jdbc:mysql://127.0.0.1:'+dbPort+'/advisor_unified_v3?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true',ADVISOR_DB_USER:'advisor_local',ADVISOR_DB_PASSWORD:secrets.app}
+ // Demo fixtures and historical regression cases explicitly acknowledge review warnings.
+ env.WM_PUBLISH_DEFAULT=sandbox?(process.env.WM_PUBLISH_DEFAULT||'warn'):'strict'
  const jvm=['-Xmx768m','-Dfile.encoding=UTF-8','-Duser.timezone=Asia/Shanghai']
  // Classroom mode uses this instance's latest imported NAV date; a blank or unknown date never silently becomes today.
  const persistedDay=sql("SELECT DATE_FORMAT(business_day,'%Y-%m-%d') FROM advisor_unified_v3.wm_business_day WHERE id=1").trim()

@@ -17,7 +17,7 @@ try{
  const name='稳健优选组合 '+stamp
  const publish=async revision=>{
   const saved=await me(save,{name,revision,ids,weights:[20,20,20,20,20]},'PUT')
-  return (await me('/quant-api/publish',{key,revision:saved.revision,requestId:key+revision})).digest
+  return (await me('/quant-api/publish',{ackWarnings:true,key,revision:saved.revision,requestId:key+revision})).digest
  }
  const v1=await publish(0),src=await publish(1)
  const bySource=path+'?source='+src

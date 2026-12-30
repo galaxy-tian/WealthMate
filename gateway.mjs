@@ -3,7 +3,6 @@ import http from 'node:http'
 import {readFile,stat} from 'node:fs/promises'
 import {resolve,extname,sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {createHash} from 'node:crypto'
 const root=fileURLToPath(new URL('./web/',import.meta.url))
 const port=Number(process.env.PORT||5197)
 const factorPort=Number(process.env.FACTOR_PORT||8105)
@@ -68,11 +67,9 @@ const app=http.createServer(async(req,res)=>{
    if(p.startsWith('/quant-api/auth/'))return done(res,403,{success:false,code:403,message:'请使用统一登录入口'})
    if(p==='/quant-api/publish'&&req.method==='POST'){
     const basket=await data(req)
-    if(basket.key) return proxy(req,res,tradePort,'/api/me/simulations/publish',null,JSON.stringify(basket))
-    // Legacy course packets remain importable via the file workflow.
-    const body={version:'UA-HANDOFF-v1',release:'CN-NAV-20261216-v2',stage:'RESEARCH',basket:{name:basket.name,items:basket.items.map(({code,ppm})=>({code,ppm}))},signal:null}
-    const digest=createHash('sha256').update(JSON.stringify(body)).digest('hex')
-    return proxy(req,res,factorPort,'/api/handoff/import',account,JSON.stringify({file:JSON.stringify({digest,body})}))
+    // Official submissions always refer to a saved revision. File import has its own endpoint.
+    if(!basket?.key)return done(res,400,{success:false,code:400,message:'请先保存组合，再按版本提交因子分析'})
+    return proxy(req,res,tradePort,'/api/me/simulations/publish',null,JSON.stringify(basket))
    }
    return proxy(req,res,factorPort,'/api/'+req.url.slice(11),account)
   }

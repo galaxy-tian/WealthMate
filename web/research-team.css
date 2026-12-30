@@ -24,6 +24,12 @@ button.wm-line:hover,button.wm-option:hover{background:var(--faint);text-decorat
 .wm-state.off{color:var(--sub)}
 .wm-stack{display:grid;gap:4px;text-align:left;justify-items:start;line-height:20px;overflow-wrap:anywhere}
 .wm-stack button.fund{padding:0;margin:0;white-space:normal;line-height:20px;text-align:left;max-width:260px}
+.wm-fund-choice{display:flex;align-items:center;gap:12px;min-width:0}
+.wm-fund-choice .wm-stack{min-width:0}
+.wm-fund-choice input[type=checkbox]{flex:0 0 16px;min-height:16px;margin:0;accent-color:var(--purple)}
+.wm-fund-choice input[type=checkbox]:focus-visible{outline:2px solid #b29ced;outline-offset:2px}
+#scRows .scroll,#wmRows .scroll{scroll-margin-bottom:88px}
+#scRows tr,#wmRows tr{scroll-margin-bottom:88px}
 .wm-table td{height:68px;padding:12px}
 .wm-wrap,.wm-why{white-space:normal;overflow-wrap:anywhere;text-align:left;max-width:36ch;min-width:120px;display:block}
 .wm-why{max-width:200px}
@@ -86,6 +92,8 @@ dialog.wm-sheet .dialogbody{padding:20px 24px 0;flex:1;overflow:auto}
 .wm-eval>div{display:grid;gap:4px;line-height:24px}
 .wm-tools+.hint{margin:0 0 12px}
 @media(max-width:700px){
+ .wm-fund-choice{gap:8px}
+ #scRows tr,#wmRows tr{scroll-margin-bottom:156px}
  .wm-table{min-width:0!important;width:100%;table-layout:auto}
  .wm-table,.wm-table tbody,.wm-table td{display:block}
  .wm-table tr{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:16px 0;border-bottom:1px solid var(--line)}

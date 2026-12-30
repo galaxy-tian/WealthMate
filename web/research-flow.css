@@ -1,0 +1,41 @@
+.rf-compare,.rf-panel{padding:14px 0;border-block:1px solid var(--line,#e1e4ed);margin:0 0 12px}
+.rf-compare>.between,.rf-panel{gap:12px;flex-wrap:wrap}
+.rf-text{display:grid;min-width:0;gap:4px;font-size:14px}
+.rf-text small,.rf-selection small{font-size:13px;line-height:1.5;color:var(--sub,#637086)}
+.rf-candidates{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px 24px}
+.rf-candidates>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.rf-candidates b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-candidates button,.rf-grid button{font-size:13px;padding-inline:8px;white-space:nowrap;color:var(--purple)}
+.rf-panel{padding:12px 16px;background:#f7f6fd;border-color:#e7e2f6}
+.rf-review{font-size:14px;line-height:1.65}
+.rf-review>.actions{margin-top:18px;justify-content:flex-end}
+.rf-review .scroll{max-height:48vh}
+.rf-review label{display:flex;align-items:center;gap:8px;color:var(--purple)}
+.rf-review input{accent-color:var(--purple)}
+.rf-selection{min-width:0;flex:1}
+.rf-selection>.row{display:flex;gap:8px;flex-wrap:nowrap;overflow:auto;padding-bottom:5px}
+.rf-selection>.row>*{white-space:nowrap;flex:none}
+#selected .basket,#poolSelected .basket{display:flex;gap:12px;flex-wrap:wrap}
+#poolSelected:not(:empty){position:sticky;bottom:0;z-index:4}
+#chips>.row,.ex-chart .legend.rf-legend{max-height:116px;overflow:auto;justify-content:flex-start}
+.ex-chart .legend.rf-legend{display:flex;flex-wrap:wrap}
+.ex-chart .pf-parts{max-height:110px;overflow:auto}
+@media(max-width:900px){
+ .rf-selection{flex-basis:100%}
+ .rf-selection small,.rf-text small{font-size:12px}
+ .rf-panel{padding:12px}
+ #selected .actions,#poolSelected .actions,.rf-review>.actions{gap:8px;flex-wrap:wrap}
+ .rf-review .scroll{max-height:none}
+}
+@media(max-width:600px){
+ .rf-review .rf-grid{display:block;min-width:0;width:100%}
+ .rf-review .rf-grid thead{display:none}
+ .rf-review .rf-grid tbody{display:block}
+ .rf-review .rf-grid tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding:6px 0;border-top:1px solid #e1e4ed}
+ .rf-review .rf-grid tr td{padding:3px;border:0;font-size:12px;white-space:normal;background:none}
+ .rf-review .rf-grid td:first-child{grid-column:span 2;font-weight:600;font-size:13px}
+ .rf-review .rf-grid td:last-child{text-align:right}
+ .rf-review .rf-grid button{padding:0 2px}
+ .wm-secondary nav[aria-label="二级导航"]{column-gap:12px;justify-content:flex-start}
+ .wm-secondary nav[aria-label="二级导航"] button{padding-inline:0;font-size:13px}
+}

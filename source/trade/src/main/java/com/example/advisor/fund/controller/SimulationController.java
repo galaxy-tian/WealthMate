@@ -235,6 +235,47 @@ public class SimulationController {
         return ApiResponse.ok(read(user, id).get(0));
     }
 
+    // Use locking reads in the publication transaction, including the saved reasons for this exact revision.
+    private void checkPublication(long id, long revision, JsonNode confirmation) {
+        String policy = TeamController.publishPolicy(db.queryForObject("""
+                SELECT JSON_UNQUOTE(JSON_EXTRACT(config,'$.publishPolicy'))
+                FROM wm_screen_rule ORDER BY version DESC LIMIT 1 FOR SHARE
+                """, String.class));
+        var problems = new LinkedHashMap<String,String>();
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        db.query("""
+                SELECT f.fund_code, t.state, e.id AS pending,
+                       JSON_EXTRACT(m.reasons, CONCAT('$."',i.fund_id,'"')) AS rationale
+                FROM ua_portfolio_item i JOIN ua_fund f ON f.id=i.fund_id
+                LEFT JOIN wm_team_plan m ON m.pid=i.portfolio_id AND m.rev=?
+                LEFT JOIN wm_team_fund t ON t.fund=i.fund_id
+                LEFT JOIN wm_team_event e ON e.fund=i.fund_id AND e.closed IS NULL
+                WHERE i.portfolio_id=? ORDER BY i.fund_id FOR SHARE
+                """, rs -> {
+            String code = rs.getString("fund_code");
+            if (problems.containsKey(code)) return;
+            String state = rs.getString("state");
+            var issues = new ArrayList<String>();
+            if (!"正式入池".equals(state)) issues.add(state == null ? "未加入团队基金池" : state);
+            String raw = rs.getString("rationale");
+            JsonNode reason;
+            try {
+                reason = raw == null ? JsonNodeFactory.instance.objectNode() : mapper.readTree(raw);
+            } catch (java.io.IOException ex) {
+                throw new IllegalStateException(ex);
+            }
+            if (reason.path("role").asText("").isBlank()) issues.add("缺少配置作用");
+            if (reason.path("why").asText("").isBlank()) issues.add("缺少配置依据");
+            if (rs.getObject("pending") != null) issues.add("有待复评事项");
+            if (!issues.isEmpty()) problems.put(code, code + "（" + String.join("、", issues) + "）");
+        }, revision, id);
+        if (problems.isEmpty()) return;
+        boolean warn = "warn".equals(policy);
+        if (warn && confirmation.isBoolean() && confirmation.booleanValue()) return;
+        String header = warn ? "请确认以下交接提醒后再提交：" : "请先完成以下交接要求：";
+        throw new BusinessException(400, header + String.join("；", problems.values()));
+    }
+
     @PostMapping("/publish")
     @Transactional
     public ApiResponse<?> publish(@RequestHeader("Authorization") String header, @RequestBody JsonNode body) {
@@ -250,8 +291,9 @@ public class SimulationController {
             if(previous.size()!=1 || ((Number)previous.get(0).get("portfolio_id")).longValue()!=id ||
                ((Number)previous.get(0).get("revision")).longValue()!=revision)
                 throw new BusinessException(409,"请求号已用于另一版本");
-            return ApiResponse.ok(book.read((String)previous.get(0).get("digest"),"RESEARCH",false));
+            return ApiResponse.ok(book.read((String)previous.get(0).get("digest"),"RESEARCH",true));
         }
+        checkPublication(id,revision,body.path("ackWarnings"));
         String batch=db.queryForObject("""
           SELECT CONCAT('NAV-',DATE_FORMAT(MAX(n.nav_date),'%Y%m%d'),'-',COUNT(*),'-',COALESCE(MAX(UNIX_TIMESTAMP(n.updated_at)),0))
           FROM ua_nav n JOIN ua_portfolio_item i ON i.fund_id=n.fund_id WHERE i.portfolio_id=?

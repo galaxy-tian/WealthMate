@@ -17,7 +17,7 @@ const ids=basket.items.map(({code})=>funds.find(f=>f.code===code).id)
 const key='course_'+Date.now()
 const saved=await (await fetch('http://127.0.0.1:5186/api/me/simulations/'+key,{method:'PUT',headers:{Authorization:'Bearer '+tokens.research,'Content-Type':'application/json'},body:JSON.stringify({revision:0,name,ids,weights:ids.map(()=>20),reasons:Object.fromEntries(ids.map((id,i)=>[id,{role:['主动权益','中盘指数','纯债配置','信用债配置','大盘指数'][i],why:['控制主动管理风险，定期复核管理团队。','分散大盘风格暴露。','缓冲权益资产波动。','观察信用债与纯债的收益差异。','保留大盘基准敞口。'][i]}]))})})).json()
 assert.ok(saved.success)
-const source=(await q('publish',{key,revision:saved.data.revision,requestId:key})).digest
+const source=(await q('publish',{ackWarnings:true,key,revision:saved.data.revision,requestId:key})).digest
 const copy=(await q('handoff?mine=1')).research.find(x=>x.packet.digest===source).packet.body.basket
 assert.equal(copy.source.portfolioId,saved.data.portfolioId)
 assert.deepEqual(copy.items,basket.items)
