@@ -1,5 +1,6 @@
 // Single-origin gateway for the local practicum. All browser requests use a single account session.
 import http from 'node:http'
+import {createPortfolioDiagnosis} from './tools/portfolio-diagnosis.mjs'
 import {createAdmissionAI} from './tools/admission-ai.mjs'
 import {readFile,stat} from 'node:fs/promises'
 import {resolve,extname,sep} from 'node:path'
@@ -12,6 +13,7 @@ const fundPort=Number(process.env.FUND_PORT||8106)
 const admissionAI=createAdmissionAI(tradePort)
 const internalKey=process.env.WM_INTERNAL_KEY
 if(!internalKey)throw Error('请从 Start.cmd 启动联合服务')
+const portfolioDiagnosis=createPortfolioDiagnosis(fundPort,internalKey)
 function done(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body))}
 async function data(req){let b='';req.setEncoding('utf8');for await(const part of req){b+=part;if(b.length>100000)throw Error('提交内容过大')}return JSON.parse(b)}
 async function identity(token,res,requireResearch=true) {
@@ -57,6 +59,20 @@ const app=http.createServer(async(req,res)=>{
     result.data.factorSession={account:{id:String(userId),username,displayName:displayName||username,userType:'RESEARCHER',enabled:true,tenantId:'local'}}
    }
    return done(res,r.status,result)
+  }
+  if(p==='/api/team/portfolio-diagnosis'){
+   if(req.method!=='POST')return done(res,405,{success:false,message:'仅支持提交诊断请求'})
+   const account=await identity(token,res)
+   if(!account)return
+   let body
+   try{body=await data(req)}catch{return done(res,400,{success:false,message:'请核对组合与观察期。'})}
+   try{
+    const result=await portfolioDiagnosis(account,body)
+    return done(res,200,{success:true,data:result})
+   }catch(err){
+    const status=err.status||503
+    return done(res,status,{success:false,code:status,message:err.status?err.message:'暂时无法生成诊断，请稍后重试。'})
+   }
   }
   if(p==='/api/team/admission-ai'){
    if(req.method!=='POST')return done(res,405,{success:false,message:'仅支持提交评估请求'})

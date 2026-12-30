@@ -694,6 +694,8 @@ dialog.findModal{margin:clamp(32px,16dvh,176px) auto auto;max-height:80dvh}
 <link rel="stylesheet" href="/research-team.css">
 <link rel="stylesheet" href="/portfolio.css">
 <link rel="stylesheet" href="/research-flow.css">
+<link rel="stylesheet" href="/portfolio-risk.css">
+<link rel="stylesheet" href="/portfolio-profile.css">
 <body><div id="desk"></div>
 <script type="module">
 import {interval,overlap} from '/analysis.mjs'
@@ -701,6 +703,8 @@ import { explore } from '/explore.js'
 import { createTeam } from '/research-team.js'
 import { createResearchFlow } from '/research-flow.js'
 import { createFactorPick } from '/factor-pick.js'
+import { createRiskView } from '/portfolio-risk-view.js'
+import { createPortfolioProfile } from '/portfolio-profile.js'
 import { indexSeries } from '/market.js'
 import { createResearchBoard } from '/research-board.js'
 import { createTracking } from '/research-tracking.js'
@@ -847,6 +851,8 @@ const team=createTeam({...ui,root,$,$$,msg,render,go,launch,F,spark,asof:()=>las
  editPlan:choice=>choice==='调整权重'?weightEditor('current'):picker('edit'),
  large:p=>{largePlan=p;picker('large')}
 },teamData)
+const riskView=createRiskView({...ui,primary})
+const portfolioProfile=createPortfolioProfile(ui)
 const factorPick=createFactorPick({...ui,$,team,fundPick,fundlink,selectionBar,openFactor,
  funds:available,asOf:()=>last,factors:()=>catalog.factors})
 const flow=createResearchFlow({...ui,primary,team,F,$,$$,msg,render,share,updateSaved,publish,
@@ -952,6 +958,8 @@ function render(top=false){
  drawPlots()
  tracking.mount()
  if(page===1&&listTab===5)factorPick.load()
+ if($('#pfRisk'))riskView.mount($('#pfRisk'),portfolioContext())
+ if($('#pfProfile'))portfolioProfile.mount($('#pfProfile'),portfolioContext())
  if(page===10&&!onHome)board.refresh()
  onHome=page===10
  const hash=page===3&&pool===1?'#pool':page===1&&[2,3].includes(listTab)?'#directory':page===1&&listTab===4?'#picks':page===1&&listTab===5?'#factor-picks':({0:pfView==='detail'?'#holding':'#analysis',1:'#funds',3:'#research',4:'#monitor',13:'#team',2:'#compare',10:'',12:'#progress'})[page]
@@ -1328,6 +1336,9 @@ function offerSave(){
    action(btn('取消','close'),btn('继续编辑','pfResume'),primary('保存并核对','flowSave')))
  return true
 }
+function portfolioContext(){
+ return {funds:work.ids.map((id,i)=>({...F(id),weight:share(work,i)})),date:last,period,factors:catalog.factors}
+}
 function overview(){
  if(pfView==='list')return pfIndex()
  if(pfView==='compare')return pfCompare()
@@ -1339,11 +1350,12 @@ function overview(){
  const crumb=`<div class="pf-crumb">${btn(icons.back+'组合总览','pfHome')}<span>/</span>${select('pfSwitch',[['','切换组合'],...db.saved.filter(p=>validIds(p.ids)&&!p.archived).map(p=>[p.key,p.name])],work.key,'切换组合')}${saved?btn('调整记录','pfHistory',work.key):''}</div>`
  return crumb+`<div class="heading"><div class="titlegroup"><h1>${esc(work.name)}</h1>${saved?.archived?'':btn(icons.pen,'rename','','icon','title="修改组合名称" aria-label="修改组合名称"')}<span class="caption">${fs.length} 只基金　·　${method(work)}</span></div>
  ${action(btn(icons.export+'导出数据','csv','','plain'),briefIds(work.ids)?btn('生成研究简报','report'):'',saved?.archived?btn('恢复组合','pfArchive',work.key):dirty?btn('保存组合','saveWork'):'',saved?.archived?'':primary(icons.add+'调整成分','picker','edit'))}</div>`+
- team.context(work)+flow.panel(work,saved,dirty)+metrics([['区间收益率',signed(a.ret),tone(a.ret)],['最大回撤',pct(a.dd)],['年化波动率',pct(a.vol)],['夏普比率',pfSharpe(a)]])+`<div class="bar">${tabs(['累计收益','回撤走势'],mode,'mode')}${action(range(period),btn('指标说明','help','','muted'))}</div>`+
- plot([a,...fs],period,mode?'dd':'ret',true)+(mode?`<div class="sectnote"><strong>回撤复盘</strong>${riskText(a,period)}</div>`:'')+
+ team.context(work)+flow.panel(work,saved,dirty)+metrics([['区间收益率',signed(a.ret),tone(a.ret)],['最大回撤',pct(a.dd)],['年化波动率',pct(a.vol)],['夏普比率',pfSharpe(a)]])+`<div class="bar pf-views">${tabs(['累计收益','回撤走势','风险分析','因子画像'],mode,'mode')}${action(mode===3?`<span class="caption">上方指标 · 近 ${period} 日</span>`:range(period),mode>=2&&!saved?.archived?btn('编辑权重','weight','current'):btn('指标说明','help','','muted'))}</div>`+
+ (mode===2?'<section id="pfRisk"></section>':mode===3?'<section id="pfProfile"></section>':
+ plot([a,...fs],period,mode?'dd':'ret',true)+(mode===1?`<div class="sectnote"><strong>回撤复盘</strong>${riskText(a,period)}</div>`:''))+
  section('成分明细',table(['基金名称','基金代码','类型','权重','区间收益','收益贡献','最大回撤','年化波动率','收益走势','配置依据'],fs.map((f,i)=>[fundlink(f),f.code,f.type,pct(share(work,i)),change(f.ret),change(a.parts[i]),pct(f.dd),pct(f.vol),spark(f,colors[i%5+1]),saved?.archived?esc(work.reasons?.[f.id]?.why||'—'):team.reason(work,f.id)]),[3,4,5,6,7,8]),
- action(saved?.archived?'':btn('配置理由','wmReasons'),saved?.archived?'':btn('编辑权重','weight','current'),btn('对比成分基金','chooseCompare')))+
- (mode?`<p class="sectnote">${esc(riskCompare(a))}</p>`:'')
+ action(saved?.archived?'':btn('配置理由','wmReasons'),saved?.archived||mode>=2?'':btn('编辑权重','weight','current'),btn('对比成分基金','chooseCompare')))+
+ (mode===1?`<p class="sectnote">${esc(riskCompare(a))}</p>`:'')
 }
 function riskCompare(a){
  const f=[...a.items].sort((a,b)=>b.dd-a.dd)[0]
@@ -2191,7 +2203,11 @@ async function refreshPersonal(){
   if(performance)board.commitRows(performance)
   const before=JSON.stringify([db.profile,db.ui,db.favorites,db.saved,db.reports,db.filters,db.recent,db.comparisons,page===3&&pool===1&&catalog.signals,page===3&&pool===1&&catalog.research])
   const factorsChanged=updates&&JSON.stringify(catalog.factors)!==JSON.stringify(updates.factors)
-  if(marketChanged||factorsChanged)factorPick.invalidate()
+  if(marketChanged||factorsChanged){
+   factorPick.invalidate()
+   portfolioProfile.invalidate()
+   riskView.invalidate()
+  }
   if(updates)Object.assign(catalog,updates,{unavailable:false})
   setProfile(account)
   if(latest)db.favorites=favoriteIds(latest)

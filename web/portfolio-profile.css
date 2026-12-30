@@ -1,0 +1,41 @@
+.pp{padding:18px 0 8px;min-width:0;font-variant-numeric:tabular-nums}
+.pp-meta,.pp-legend,.pp-legend span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pp-meta{gap:10px 28px;font-size:14px;color:var(--sub)}
+.pp-meta b{font-weight:550;color:var(--ink);margin-left:4px}
+.pp-legend{margin-left:auto;gap:20px;font-size:13px}
+.pp-legend span:first-child:before,.pp-legend span:last-child:before{content:"";width:22px;border-top:3px solid var(--purple)}
+.pp-legend span:last-child:before{border-top:2px dashed #267f8d}
+.pp-insight{margin-top:10px;line-height:1.6}
+.pp-warn,.pp-note{margin:12px 0 0;font-size:13px;line-height:1.75;color:var(--sub)}
+.pp-warn{color:#8a530b}
+.pp-plot{display:grid;align-items:center;gap:16px;margin-top:12px;min-width:0}
+.pp-plot:has(.pp-radar){grid-template-columns:minmax(308px,2fr) minmax(460px,3fr)}
+.pp .pp-radar{width:100%;max-width:448px;justify-self:center;height:auto;display:block}
+.pp-radar text{font-size:15px;fill:var(--ink);font-family:inherit}
+.pp-radar .pp-scale{font-size:11px;fill:var(--sub);paint-order:stroke;stroke:white;stroke-width:3px}
+.pp-actual,.pp-equal{stroke:var(--purple);fill:var(--purple);stroke-width:2;stroke-linejoin:round}
+.pp-actual polygon{fill-opacity:.12;stroke-width:2.5}
+.pp-equal{stroke:#267f8d;fill:white}
+.pp-equal polygon{stroke-dasharray:6 4;fill:none}
+.pp .scroll{min-width:0;margin:0;padding:0}
+.pp :is(td,th):not(:first-child){text-align:right}
+.pp .pp-plot td{height:52px}
+.pp .pp-plot td b{color:var(--purple);font-weight:600}
+.pp-track{position:relative;height:4px;margin-top:5px;background:#efecf7}
+.pp-track i{display:block;background:var(--purple);height:100%}
+.pp-track em{position:absolute;top:-2px;width:2px;transform:translateX(-1px);height:8px;background:#267f8d;box-shadow:0 0 0 1px white}
+.pp-detail{border-top:1px solid var(--line);margin-top:16px}
+.pp-detail summary{width:fit-content;cursor:pointer;color:var(--purple);font-size:15px;padding:16px 0}
+.pp-detail small{display:block;color:var(--sub);font-size:12px}
+@media(max-width:940px){
+ .pp .pp-plot:has(.pp-radar){grid-template-columns:minmax(0,1fr)}
+ .pp .pp-radar{max-width:380px}
+ .pp .pp-legend{margin-left:0}
+}
+@media(max-width:560px){
+ .pp-meta{font-size:13px;gap:8px 16px}
+ .pp .pp-legend{width:100%;justify-content:center;margin-top:8px}
+ .pp .pp-plot :is(th,td){padding-inline:5px;font-size:13px}
+ .pp .pp-plot :is(th,td):nth-child(4){display:none}
+ .pp .pp-plot td:first-child{white-space:normal}
+}
