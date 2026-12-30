@@ -315,4 +315,3 @@ export async function downloadTemplate(kind: string, columns: string[], format: 
   })
   download(title + '.xlsx',file)
 }
-

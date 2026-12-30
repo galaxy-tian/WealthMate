@@ -98,5 +98,5 @@ export function createResearchFlow(ui){
    }
  }
  return {poolPick,poolBar,changePool,comparePanel,panel,review,handle,
-   build:()=>ui.build(chosen()),buildFromComparison:()=>ui.build(ui.basket().filter(id=>team.active(id)))} 
+   build:()=>ui.build(chosen()),buildFromComparison:()=>ui.build(ui.basket().filter(id=>team.active(id)))}
 }

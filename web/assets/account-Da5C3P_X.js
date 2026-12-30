@@ -1,0 +1,1 @@
+import{h as o}from"./index-sttktOG1.js";function a(t){return o.post("/api/wealth-accounts/open",t)}function c(t){return o.get("/api/wealth-accounts",{params:t})}function e(t){return o.get(`/api/wealth-accounts/${t}/positions`)}export{c as a,e as g,a as o};
