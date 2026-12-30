@@ -1,6 +1,8 @@
+import {admissionAi} from './admission-ai.js'
 // The server owns eligibility and all rankings. These views only format the returned evidence.
 export function screening(ui){
  const {get,find,active,e,$,button,draw,area,label,field,select,foot,value,action,table,btn,hint,primary,msg,write,edit}=ui
+ const ai=admissionAi(ui)
  const groups=['债券型','混合型','股票型','指数型','其他']
  const metrics=['252 日收益','回撤控制','波动控制','63 日收益','上涨占比']
  const presets={'稳健配置':[15,35,30,10,10],'均衡配置':[25,25,20,20,10],'成长优选':[35,15,10,30,10]}
@@ -12,7 +14,7 @@ export function screening(ui){
  function picks(){
    if(!cfg())return hint('团队标准未读取，请刷新。')
    const c=cfg()
-   return `<div class="sc-banner"><div>${ui.tabs(['全部基金','偏好推荐','团队优选'],2,'listMode')}</div>${action(button(c.name+'　入池标准','Rule'),button('团队基金池　›','Pool',0))}</div>
+   return `<div class="sc-banner"><div>${ui.screenTabs(2)}</div>${action(button(c.name+'　入池标准','Rule'),button('团队基金池　›','Pool',0))}</div>
    <div class="sc-filters">${field('scQ','名称或代码',query,'search')}${select('scType',[['','全部类别'],...groups.map((g,i)=>[i,g])],type,'基金类型')}${select('scState',[['','全部评估结果'],'正式入池','重点观察','暂不推荐','未通过'],status,'评估建议')}
    <label><input id="scOnly" type="checkbox" ${onlyNew?'checked':''}>仅看未入池</label><small id="scCount"></small></div><div id="scRows">${rows()}</div>
    <div id="selected">${ui.selectionBar()}</div>`
@@ -88,17 +90,19 @@ export function screening(ui){
    if(!x)return hint('当前无可用基金数据')
    const l=c.limits[x.type],m=x.values||[]
    const checks=[['研究类别',groups[x.type],l[0]?'允许':'未开放',l[0]],['风险等级','R'+x.risk,'≤ R'+c.risk,x.risk<=c.risk],['共同观测日',m.length?'252 日':'不足','252 日',m.length],['同类样本',x.n??0,'≥ 3',x.n>=3],['最大回撤',pct(m[1]),'≤ '+l[1]+'%',m[1]<=l[1]],['年化波动',pct(m[2]),'≤ '+l[2]+'%',m[2]<=l[2]]]
-   return `<div class="sc-grade"><strong>${x.score??'—'}</strong><small>/ 100</small><b>${e(badge(x))}</b><small>${c.name}</small></div>
+   return `<div class="sc-grade"><strong>${x.score??'—'}</strong><small>/ 100</small><b>量化建议 · ${e(badge(x))}</b><small>${e(c.name)}</small></div>
+   ${ai.panel(id,x)}
    <div>${block('同类分位',e(x.scope||'缺少样本')+' · '+(x.n||0)+' 只　'+(x.date||''))}
    ${x.rank?x.rank.map((r,i)=>`<div class="sc-meter"><span>${metrics[i]}</span><small>${pct(m[i])}</small><i><em style="width:${r}%"></em></i><b>${r}</b><small>× ${c.weights[i]}%</small></div>`).join(''):''}
    ${hint('分位得分按权重加总后取整。正式入池参考 '+c.formal+' 分，重点观察参考 '+c.observe+' 分。')}</div>
-   <div class="wm-evidence">${block('研究解读','本地规则生成')}<p>${e(explain(x).join(''))}</p></div>
+   <details><summary>量化摘要 · 规则生成</summary><p>${e(explain(x).join(''))}</p></details>
    <div><h3>准入核验</h3><div class="sc-checks">${checks.map(([name,a,b,pass])=>`<span>${name}</span><b>${a}</b><small>${b}</small><span class="${pass?'':'wm-warn'}">${pass?'通过':'未通过'}</span>`).join('')}</div></div>`
  }
  function open(id){
    const f=ui.F(id)||find(id),x=score(id)
    draw('入池评估',`<h3>${e(f.name)}　<small>${f.code}</small></h3>`+evidence(id)+(active(id)?changes(id):'')+
     `<div class="wm-foot">${button('入池标准','Rule')}${active(id)?primary('研究档案','wmFile',id):primary('填写入池理由','wmEdit',id,!x||x.errors.length>0)}</div>`)
+   ai.mount(id,x)
  }
  function handle(a,v){
    if(a==='wmRule')return rules()
@@ -115,5 +119,5 @@ export function screening(ui){
      $('#scRows').innerHTML=rows()
    }
  })
- return {picks,handle,score,changes,evidence,open,scoreLink,explain}
+ return {picks,handle,score,changes,evidence,open,scoreLink,explain,ai}
 }

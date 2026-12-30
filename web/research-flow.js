@@ -49,7 +49,7 @@ export function createResearchFlow(ui){
    const {summary,blocks}=check(p)
    const digest=!dirty&&ui.digest(saved)
    const caption=dirty?'保存后可提交因子分析':digest?'本版已提交因子分析':'提交前检查 · '+(warn()?'提醒确认':'严格模式')
-   const next=dirty?'':digest?primary('进入研究组合分析','analyze',digest):primary('提交因子分析','flowPublish')
+   const next=digest?primary('进入研究组合分析','analyze',digest):primary('提交因子分析','flowPublish')
    return `<div class="rf-panel between"><div class="rf-text"><b>${caption}${blocks.length?' · '+blocks.join('，'):''}</b><small>${summary}</small></div>${action(digest?btn('查看进度','progress'):btn('配置作用与依据','flowEdit'),next)}</div>`
  }
  function grid(rows){
@@ -73,7 +73,7 @@ export function createResearchFlow(ui){
    const notice=blocks.concat(!problems?[]:caution?['提醒模式下，勾选确认后可带以上问题提交']:['严格模式下，所有成分均需正式入池、填写配置作用与依据并完成复评'])
    pop('提交前核对',`<div class="rf-review"><b>${esc(p.name)} · 第 ${p.revision} 版</b>
      <p>${rows.length} 只基金　权重合计 ${weight}%　${summary}</p>
-     ${grid(rows)}<p>${notice.length?notice.join('。')+'。':'检查通过。将按本版基金和权重提交，后续编辑不会改变此次交接。'}</p>
+     ${grid(rows)}<p>${notice.length?notice.join('。')+'。':'检查通过。将按本版基金和权重交给「因子管理 → 研究组合分析」。交接后还需选择因子、预览配权。'}</p>
      ${caution&&!blocked?'<label><input type="checkbox" id="rfAck"> 我已核对以上问题，确认继续提交本版组合</label>':''}
      ${action(btn('调整成分','flowAdjust'),btn('取消','close'),primary('确认提交因子分析','flowConfirm','',blocked||caution))}</div>`,true)
    $('#rfAck')?.addEventListener('change',e=>{$('[data-a=flowConfirm]').disabled=!e.target.checked})
@@ -86,7 +86,6 @@ export function createResearchFlow(ui){
      case 'flowAdmit':return team.openEntry(id)
      case 'flowTeam':poolIds=ui.basket().filter(id=>team.active(id));return team.handle('wmPool','0')
      case 'flowEdit':return team.handle('wmReasons','')
-     case 'flowPublish':return review(ui.current())
      case 'flowFix':return team.openEntry(id,()=>review(reviewing.p))
      case 'flowReasons':return team.openReasons(reviewing.p,async next=>{
        const saved=await ui.updateSaved(next)

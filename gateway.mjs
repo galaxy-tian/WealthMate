@@ -1,5 +1,6 @@
 // Single-origin gateway for the local practicum. All browser requests use a single account session.
 import http from 'node:http'
+import {createAdmissionAI} from './tools/admission-ai.mjs'
 import {readFile,stat} from 'node:fs/promises'
 import {resolve,extname,sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -8,6 +9,7 @@ const port=Number(process.env.PORT||5197)
 const factorPort=Number(process.env.FACTOR_PORT||8105)
 const tradePort=Number(process.env.TRADE_PORT||18103)
 const fundPort=Number(process.env.FUND_PORT||8106)
+const admissionAI=createAdmissionAI(tradePort)
 const internalKey=process.env.WM_INTERNAL_KEY
 if(!internalKey)throw Error('请从 Start.cmd 启动联合服务')
 function done(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body))}
@@ -55,6 +57,19 @@ const app=http.createServer(async(req,res)=>{
     result.data.factorSession={account:{id:String(userId),username,displayName:displayName||username,userType:'RESEARCHER',enabled:true,tenantId:'local'}}
    }
    return done(res,r.status,result)
+  }
+  if(p==='/api/team/admission-ai'){
+   if(req.method!=='POST')return done(res,405,{success:false,message:'仅支持提交评估请求'})
+   if(!await identity(token,res))return
+   let body
+   try{body=await data(req)}catch{return done(res,400,{success:false,message:'请重新选择基金。'})}
+   try{
+    const result=await admissionAI(token,body)
+    return done(res,200,{success:true,data:result})
+   }catch(err){
+    const status=err.status||503
+    return done(res,status,{success:false,code:status,message:err.status?err.message:'当前无法读取评估数据，请稍后重试。'})
+   }
   }
   if(p==='/fund-api/market'&&req.method==='GET'){
    const account=await identity(token,res)

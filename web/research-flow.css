@@ -1,3 +1,41 @@
+.fp-controls,.fp-meta{display:flex;gap:12px 24px;align-items:end;flex-wrap:wrap}
+.fp-controls{padding:16px 0}
+.fp-controls label{display:grid;gap:6px;font-size:13px;color:var(--sub);min-width:128px}
+.fp-controls select{max-width:100%;min-width:0;color:var(--ink,#1b2641);font-size:14px}
+.fp-controls label:first-child{width:min(268px,100%)}
+.fp-meta{justify-content:space-between;color:var(--sub);font-size:13px;margin:2px 0 12px}
+.fp-meta span:first-child{color:var(--ink,#1b2641)}
+.fp-table td{padding-block:10px}
+.fp-table [data-factor-value]{color:var(--purple);font-weight:600;font-variant-numeric:tabular-nums}
+.fp-table .wm-fund-choice{min-width:180px}
+.fp-table td:first-child{width:60px;color:var(--sub)}
+.fp-page .hint{margin:12px 0}
+.fp-mobile{display:none}
+#fpRows .fp-table td,#fpRows .fp-table th{position:static}
+@media(max-width:880px){
+ #fpRows .fp-table,#fpRows .fp-table tbody{display:block;width:100%;min-width:0}
+ #fpRows thead,#fpRows td:nth-child(3){display:none}
+ #fpRows .fp-table tr{display:grid;align-items:center;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(88px,auto);gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+ #fpRows .fp-table tbody tr td:not(.check){min-width:0;width:auto;padding:0;line-height:20px;white-space:normal;border:0;background:none}
+ #fpRows .fp-table td:nth-child(2){grid-column:span 2;max-width:none}
+ #fpRows .fp-table .wm-fund-choice,#fpRows .fp-table .fund{min-width:0;white-space:normal;overflow-wrap:anywhere}
+ #fpRows .fp-table .wm-stack{gap:0}
+ #fpRows .fp-table td:nth-child(5){grid-column:2;text-align:left}
+ #fpRows .fp-table td:nth-child(6){text-align:left}
+ #fpRows .fp-table td:last-child{text-align:right}
+ #fpRows .fp-table td:last-child button{padding:0}
+ #fpRows small.fp-mobile{display:block;font-size:12px}
+ #fpRows span.fp-mobile{display:inline}
+ #fpRows .wm-stack small{font-size:12px}
+}
+@media(max-width:690px){
+ .fp-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .fp-controls label{min-width:0}
+ .fp-controls label:first-child{grid-column:span 2;width:100%}
+ .fp-meta{gap:4px;line-height:1.6}
+ .fp-page .sc-banner .tabs{gap:14px}
+ .fp-page .sc-banner .tabs button{font-size:13px}
+}
 .rf-compare,.rf-panel{padding:14px 0;border-block:1px solid var(--line,#e1e4ed);margin:0 0 12px}
 .rf-compare>.between,.rf-panel{gap:12px;flex-wrap:wrap}
 .rf-text{display:grid;min-width:0;gap:4px;font-size:14px}

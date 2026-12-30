@@ -56,6 +56,47 @@ async function run(page) {
     assert.deepEqual(sorted(await checked('data-pick')), sorted(ids))
     assert(await button('compareSel').isEnabled())
   }
+  async function checkFactorPicks() {
+    await page.goto(host + '/research.html?flow=factor#funds')
+    await button('listMode', '3').click()
+    const cells = page.locator('#fpRows td[data-factor-value]')
+    const boxes = page.locator('#fpRows [data-pick]')
+    const direction = page.locator('#fpDirection')
+    await cells.nth(1).waitFor()
+    assert(await page.locator('#fpFactor').inputValue(), '应自动选中可用因子')
+    assert(await page.locator('#fpType').isVisible())
+    const limits = await page.locator('#fpLimit option').evaluateAll(opts => opts.map(o => o.value))
+    assert.deepEqual(limits.sort(), ['0', '10', '20'])
+    await page.locator('#fpLimit').selectOption('0')
+    async function values(order) {
+      await direction.selectOption(order)
+      await cells.nth(1).waitFor()
+      const rows = await cells.evaluateAll(list => list.map(td => [td.dataset.factorValue, td.innerText]))
+      assert.equal(rows.length, await boxes.count())
+      assert(rows.every(([raw, text]) => raw.trim() && Number.isFinite(Number(raw)) && /\d/.test(text)),
+        '每只基金应同时展示因子数值并保留可排序的原值')
+      const raw = rows.map(([v]) => Number(v))
+      assert.deepEqual(raw, [...raw].sort((a, b) => order === 'HIGH' ? b - a : a - b), order + ' 因子排序')
+      return raw
+    }
+    const high = await values('HIGH')
+    assert(high[0] > high.at(-1), '排序样本应有不同的因子值')
+    assert.deepEqual(await values('LOW'), [...high].reverse(), '切换排序方向不能改变全量样本')
+    await boxes.nth(0).check()
+    await boxes.nth(1).check()
+    const chosen = sorted(await checked('data-pick'))
+    assert.equal(chosen.length, 2)
+    await button('compareSel').click()
+    const compared = page.locator('[data-a="removeCompare"]')
+    await compared.nth(1).waitFor()
+    assert.deepEqual(sorted(await compared.evaluateAll(rows => rows.map(r => r.dataset.v))), chosen)
+    await button('backScreen').click()
+    await boxes.nth(1).waitFor()
+    assert.deepEqual(sorted(await checked('data-pick')), chosen, '返回因子选基应保留同两只基金')
+    await button('clearSel').click()
+    assert.deepEqual(await checked('data-pick'), [])
+    console.log('PASS factor picker, raw values, both sort directions, comparison and return')
+  }
   async function save(name) {
     await button('wmReasons').click()
     const roles = ['核心配置', '收益增强', '风险缓冲', '分散风险']
@@ -84,10 +125,11 @@ async function run(page) {
   await page.addInitScript(({ host, token }) => {
     if (location.origin === host) sessionStorage.setItem('ra_token', token)
   }, { host, token: login.token })
+  await checkFactorPicks()
   await open('watch')
   const nav=page.locator('[aria-label="二级导航"] button')
-  assert.deepEqual(await nav.allTextContents(),['基金筛选','基金对比','团队基金池','构建组合','组合分析','提交因子分析','我的研究','公司与经理'])
-  await nav.nth(7).click()
+  assert.deepEqual(await nav.allTextContents(),['基金筛选','基金对比','团队基金池','构建组合','组合分析','我的研究','公司与经理'])
+  await nav.nth(6).click()
   await page.locator('[data-a="directoryTab"]').first().waitFor()
   await nav.first().click()
   await pick(ids[0]).waitFor()
@@ -149,7 +191,7 @@ async function run(page) {
   assert.notEqual(plan.key, draft.key)
   console.log('PASS comparison, four admissions, preselected pool, component picker and saved rationale')
 
-  await nav.nth(5).click()
+  await button('flowPublish').click()
   await dialog.locator('[data-a="flowConfirm"]').waitFor()
   assert(await button('flowConfirm').isEnabled())
   assert.equal(submissions.length, 0, '核对之前不能提交')

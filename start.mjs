@@ -76,6 +76,18 @@ function launch(name,exe,args,env=process.env){
  children.push(child);return child
 }
 const online=port=>new Promise(ok=>{const s=net.createConnection(port,local);s.setTimeout(500);s.on('connect',()=>{s.destroy();ok(true)});s.on('timeout',()=>{s.destroy();ok(false)});s.on('error',()=>ok(false))})
+// Ollama is optional. Reuse an existing loopback service, or own just the process we start.
+// Its absence or exit must never interrupt the core application or database.
+async function startLocalModel(){
+ if(process.env.WM_ADMISSION_AUTOSTART==='0'||!win||!process.env.LOCALAPPDATA||await online(11434))return
+ const exe=join(process.env.LOCALAPPDATA,'Programs','Ollama','ollama.exe')
+ if(!existsSync(exe)||closing)return
+ const fd=log('ollama')
+ const child=spawn(exe,['serve'],{windowsHide:true,stdio:['ignore',fd,fd],
+    env:{...process.env,OLLAMA_HOST:'127.0.0.1:11434'}})
+ child.on('error',()=>console.warn('本地模型未能启动，仍可使用量化评估。'))
+ children.push(child)
+}
 async function wait(port){
  for(let i=0;i<360;i++){
    if(await online(port))return
@@ -165,6 +177,7 @@ try{
  await Promise.all([wait(fundPort),wait(factorPort),wait(tradePort)])
  const health=await fetch('http://'+local+':'+fundPort+'/api/wealthmate/health',{signal:AbortSignal.timeout(45000)})
  if(!health.ok||!(await health.json()).success)throw Error('基金服务检查失败，请看 runtime/fund.log')
+ await startLocalModel().catch(()=>console.warn('本地模型未能启动，仍可使用量化评估。'))
  launch('web',process.execPath,['gateway.mjs'],{...process.env,PORT:String(webPort),WM_INTERNAL_KEY:internalKey,FUND_PORT:String(fundPort),FACTOR_PORT:String(factorPort),TRADE_PORT:String(tradePort)})
  await wait(webPort)
  if(demo){

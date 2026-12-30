@@ -54,11 +54,6 @@ export function createTeam(ui,initial){
    return section('研究档案',archive(p),action(button(active(id)?'编辑档案':'重新入池','Edit',id),active(id)?button('登记异动','Event',id):''))+
      section('最新研究事项',events(data.events.filter(t=>t.fund===id).slice(0,5),true))
  }
- function summary(){
-   const count=new Set(waiting().map(t=>t.fund)).size
-   const rows=[['团队基金池',live().length,'只','Pool',0],['研究组合',new Set(data.links.map(l=>l.ref)).size,'个','Links',0],['待复评基金',count,'只','Monitor',1],['近 7 日新增事项',data.events.filter(t=>t.stamp.slice(0,10)>=plus(today(),-6)).length,'条','Monitor',0]]
-   return '<div class="wm-stats">'+rows.map(([k,n,unit,a,v])=>button(`<span>${k}</span><strong>${n}</strong><small>${unit}</small>`,a,v,'plain')).join('')+'</div>'
- }
  function home(){
    return `<div class="rb-grid wm-tasks"><section class="rb-section"><div class="rb-head"><h2>待处理事项</h2>${button('全部待复评　›','Monitor',1)}</div>${
    waiting().slice(0,4).map(t=>button(`<time>${t.day.slice(5)}</time><span class="cut">${e(find(t.fund).name)}</span><span>${e(t.kind)}</span><b>复评</b>`,'Review',t.id,'plain wm-line')).join('')||empty('暂无待复评事项',button('查看监测条件','Monitor',0))}</section>
@@ -98,7 +93,7 @@ export function createTeam(ui,initial){
    const form=currentForm()
    if(onDone&&form?.querySelector('[data-a="wmSave"]'))forms.set(form,{onDone})
  }
- function edit(id){
+ function edit(id,assessment){
    const p=find(id),f=F(id)||p,x=sc.score(id),newItem=!active(id)
    if(newItem&&(!x||x.errors.length))return sc.open(id)
    const advice=x?.advice==='正式入池'?'正式入池':'重点观察'
@@ -112,10 +107,11 @@ export function createTeam(ui,initial){
    <div class="wm-cols">${label('研究状态',select('wmState',states.slice(1,3),newItem?advice:p.state,'研究状态'))}
    ${label('复评周期（天）',field('wmCycle','1–730',newItem?defaultDays:p.cycle,'number','min="1" max="730"'))}
    ${label('下次复评',field('wmDue','下次复评',active(id)?p.due:plus(today(),newItem?defaultDays:p.cycle),'date'))}</div>
-   ${newItem?`<div id="scJudge" ${advice===x.advice?'hidden':''}>${label('人工判断 · 与模型建议不同',area('scReason','请补充保留研究或调整状态的原因'))}</div>`:''}
+   ${newItem?`<div id="scJudge" ${advice===x.advice?'hidden':''}>${label('人工判断 · 与量化建议不同',area('scReason','请补充保留研究或调整状态的原因'))}</div>`:''}
    <div><h3>异动阈值</h3>${hint('按最近 63 个净值日计算，留空的指标不触发提醒。')}</div>
    <div class="wm-cols">${numeric('dd','最大回撤上限 %','如 10')}${numeric('vol','年化波动上限 %','如 25')}${numeric('floorRet','收益下限 %','如 -5')}</div>
    ${foot(active(id)?'保存档案':'确认入池','Save',id,active(id)?button('移出基金池','Remove',id,'wm-remove'):'')}`)
+   if(newItem)sc.ai.mount(id,x,assessment)
  }
  const eventDetail=t=>t.kind==='准入复核'?t.detail.replace(/(?:^|(?<=· ))V\d+ · /,''):t.detail
  function events(list,compact=false){
@@ -238,6 +234,8 @@ export function createTeam(ui,initial){
    const id=+v,f=find(id)
    switch(a){
     case 'wmRule':case 'wmSaveRule':case 'wmAssess':case 'wmPreset':case 'wmPicks':case 'wmFill':return sc.handle(a,v)
+     case 'wmAiGenerate':return sc.ai.generate(id)
+     case 'wmAiApply':return sc.ai.apply(id)
     case 'wmPool': poolTab=id;query='';return go(13)
     case 'wmLinks':return draw('研究组合',table(['组合名称','来源','阶段','成分数'],[...new Set(data.links.map(p=>p.ref))].map(ref=>{
        const plan=data.links.filter(p=>p.ref===ref),p=plan[0];return [e(p.name),source(p),e(phase(p)),plan.length]
@@ -256,10 +254,12 @@ export function createTeam(ui,initial){
     case 'wmAdd':return choose()
     case 'wmEdit':{
       const fromAssessment=$('dialog[open] #modal-title')?.textContent==='入池评估'
-      edit(id)
+       const assessment=fromAssessment?sc.ai.session(id):null
+       edit(id,assessment)
       if(fromAssessment&&$('#wmThesis')){
-        $('#wmThesis').focus({preventScroll:true})
-        $('#wmThesis').scrollIntoView({block:'center'})
+         const target=$('[data-ai-apply]')||$('#wmThesis')
+         target.focus({preventScroll:true})
+         target.scrollIntoView({block:'center'})
       }
       return
     }
@@ -315,5 +315,5 @@ export function createTeam(ui,initial){
  })
  root.addEventListener('change',({target:t})=>{if(t.id==='wmState'&&$('#scJudge'))$('#scJudge').hidden=sc.score(+$('.wm-foot [data-a=wmSave]').dataset.v)?.advice===t.value
  if(t.id==='wmFilter'){filter=t.value;render()}})
- return {waiting,event,picks:sc.picks,entry,active,pool,monitor,detail,handle,home,summary,reason,context,origin,sync,watch,openEntry,openReasons,getData:()=>data}
+ return {waiting,event,picks:sc.picks,entry,active,pool,monitor,detail,handle,home,reason,context,origin,sync,watch,openEntry,openReasons,getData:()=>data}
 }
